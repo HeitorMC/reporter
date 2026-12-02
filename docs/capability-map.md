@@ -21,13 +21,13 @@ Who is on the client team, where they live, and the days each of them took off.
 ## time-off
 
 **One line:** days a worker didn't work that no calendar can predict, like PTO.
-**Language:** PTO, day off, label, date range.
-**Owns:** `time_off.yml`. Each entry names a worker from `workers`, a label and one date or a range. Weekends inside a range don't count.
-**Contracts:** `time_off.yml`; the `e` key in the preview opens it in `$EDITOR`.
+**Language:** PTO, day off, label, date range, ponto facultativo off or worked.
+**Owns:** `time_off.yml`. Each entry names a worker from `workers`, a label and one date or a range. Weekends inside a range don't count. It also holds the team's off or worked answer for each ponto facultativo.
+**Contracts:** `time_off.yml`; the `e` key in the preview opens it in `$EDITOR`; the CLI asks for a missing ponto facultativo answer and writes it here.
 **Who acts:** the report author, every month.
 **Is not:** holidays, national or local (`national-holidays`, `local-holidays`). It doesn't compute worked days (`monthly-report`).
 **Lives in:** `time_off.yml` (gitignored), `time_off.example.yml`, `internal/report/` (planned).
-**Decisions:** 202612011500-keep-worker-data-out-of-git (real data stays local).
+**Decisions:** 202612011500-keep-worker-data-out-of-git (real data stays local) · 202612011501-ask-about-each-ponto-facultativo (per-date answers).
 **State:** planned. Only PTO is known as a label. Sick days and other kinds are open.
 
 # Calendar
@@ -38,13 +38,13 @@ Which weekdays are holidays, and for whom.
 
 **One line:** the Brazilian national holidays every worker has off.
 **Language:** holiday (feriado), ponto facultativo, Easter-based date.
-**Owns:** the holiday rules: 9 fixed dates plus Sexta-feira Santa, and Carnaval and Corpus Christi as pontos facultativos. A config setting decides whether pontos facultativos are days off.
+**Owns:** the holiday rules: 9 fixed dates plus Sexta-feira Santa, and Carnaval, Quarta-feira de Cinzas, Corpus Christi, 24/dec and 31/dec as pontos facultativos. It doesn't decide whether a ponto facultativo is a day off: `time-off` holds that answer.
 **Contracts:** a Go function that returns the holidays of a year; used by `monthly-report` and to validate `local-holidays` output.
 **Who acts:** nobody at runtime. A law change means a code change.
 **Is not:** state or city holidays (`local-holidays`).
 **Lives in:** `internal/calendar/` (planned).
-**Decisions:** 202611292321-compute-national-holidays-in-code (rules in code, no library).
-**State:** planned. Whether pontos facultativos are days off by default is open.
+**Decisions:** 202611292321-compute-national-holidays-in-code (rules in code, no library) · 202612011501-ask-about-each-ponto-facultativo (no global setting).
+**State:** planned.
 
 ## local-holidays
 

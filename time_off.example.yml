@@ -8,3 +8,9 @@ time_off:
     from: 2026-12-21 # weekends inside a range don't count
     to: 2026-12-30
     label: PTO
+
+# Pontos facultativos: off or worked, for the whole team. The CLI asks about
+# any date in the report's month that isn't here, and saves the answer.
+pontos_facultativos:
+  2026-12-24: off
+  2026-12-31: worked

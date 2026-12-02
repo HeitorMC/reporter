@@ -59,7 +59,7 @@ Holidays come from three sources:
 | State and city | Fetched once a year by an AI agent with web search, saved to `holidays/<year>.yml` and reviewed by hand |
 | PTO, sick days | Typed into `time_off.yml` each month. Nothing can work these out |
 
-Pontos facultativos (Carnaval, Corpus Christi) are labeled as their own kind. A config setting decides whether they count as days off.
+Pontos facultativos (Carnaval, Quarta-feira de Cinzas, Corpus Christi, 24/dec, 31/dec) are labeled as their own kind. Whether the team takes one off depends on the year, so it's decided per date in `time_off.yml`. When a month has one with no answer, the CLI asks and saves the answer (see 202612011501-ask-about-each-ponto-facultativo).
 
 ### AI fetch
 
@@ -102,7 +102,7 @@ The default model is `gpt-oss:120b`, which Ollama's docs suggest for search with
 
 These files hold real names, cities and days off, so they are gitignored. The repo has `config.example.yml`, `time_off.example.yml` and `holidays.example.yml` with made-up data (see 202612011500-keep-worker-data-out-of-git).
 
-`config.yml` holds the title, the PDF file name, hours per day, the time zone and the workers (name, state, city, optional `start` and `end`). `time_off.yml` lists days off per worker, as one `date` or a `from`/`to` range. The example files show both.
+`config.yml` holds the title, the PDF file name, hours per day, the time zone and the workers (name, state, city, optional `start` and `end`). `time_off.yml` lists days off per worker, as one `date` or a `from`/`to` range, and the `off` or `worked` answer for each ponto facultativo. The example files show both.
 
 Someone who joins or leaves mid-month only counts the days they were on the team, and old reports still list them. Weekends inside a PTO range are skipped.
 
@@ -147,5 +147,4 @@ A test for September 2026 checks the full report (21/21/21/19 days, 168/168/168/
 
 ## Open questions
 
-1. Whether pontos facultativos count as days off by default.
-2. `OLLAMA_API_KEY` exported in the shell, to test the fetch against real cities.
+1. `OLLAMA_API_KEY` exported in the shell, to test the fetch against real cities.
