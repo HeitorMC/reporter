@@ -1,0 +1,117 @@
+# Capability Map
+
+> One entry per capability of `report`, the CLI that builds the monthly hours worked report for the Globex client. Each entry has the same fields: what it is, the words it uses, what it owns, its contracts, who acts on it, what it is _not_, where its code lives, the decisions that bind it, and its state. Read it before opening the code. There is no glossary yet: the words come from the September 2026 report and `docs/RESEARCH.md`. Decisions are cited by file name from `docs/adr/README.md`. Paths are relative to the repository root.
+
+# Team
+
+Who is on the client team, where they live, and the days each of them took off.
+
+## workers
+
+**One line:** the people billed to the client, each with a location and the dates they joined or left the team.
+**Language:** worker, name, state, city, start date, end date.
+**Owns:** the worker list in `config.yml`. Names are unique. Every worker has a state and a city. A worker counts only between their start and end dates. Order in the file doesn't matter: reports sort by name.
+**Contracts:** `config.yml` (`workers:` list), read by `monthly-report` and `local-holidays`.
+**Who acts:** the report author, by editing the file. No permissions.
+**Is not:** the days a worker took off (`time-off`), or the holidays a location has (`local-holidays`).
+**Lives in:** `config.yml`, `internal/report/` (planned).
+**Decisions:** 202611292320-build-the-report-as-a-go-cli (YAML config, no UI).
+**State:** planned. The state and city of each worker are not known yet.
+
+## time-off
+
+**One line:** days a worker didn't work that no calendar can predict, like PTO.
+**Language:** PTO, day off, label, date range.
+**Owns:** `time_off.yml`. Each entry names a worker from `workers`, a label and one date or a range. Weekends inside a range don't count.
+**Contracts:** `time_off.yml`; the `e` key in the preview opens it in `$EDITOR`.
+**Who acts:** the report author, every month.
+**Is not:** holidays, national or local (`national-holidays`, `local-holidays`). It doesn't compute worked days (`monthly-report`).
+**Lives in:** `time_off.yml`, `internal/report/` (planned).
+**Decisions:** none yet.
+**State:** planned. Only PTO is known as a label. Sick days and other kinds are open.
+
+# Calendar
+
+Which weekdays are holidays, and for whom.
+
+## national-holidays
+
+**One line:** the Brazilian national holidays every worker has off.
+**Language:** holiday (feriado), ponto facultativo, Easter-based date.
+**Owns:** the holiday rules: 9 fixed dates plus Sexta-feira Santa, and Carnaval and Corpus Christi as pontos facultativos. A config setting decides whether pontos facultativos are days off.
+**Contracts:** a Go function that returns the holidays of a year; used by `monthly-report` and to validate `local-holidays` output.
+**Who acts:** nobody at runtime. A law change means a code change.
+**Is not:** state or city holidays (`local-holidays`).
+**Lives in:** `internal/calendar/` (planned).
+**Decisions:** 202611292321-compute-national-holidays-in-code (rules in code, no library).
+**State:** planned. Whether pontos facultativos are days off by default is open.
+
+## local-holidays
+
+**One line:** state and city holidays for the places workers live, fetched once a year and reviewed.
+**Language:** state holiday, city holiday, source URL, fetch, review.
+**Owns:** `holidays/<year>.yml`. Every entry has a date, name, scope, kind and source URL. Dates fall in the file's year, nothing repeats, and national dates match `national-holidays`.
+**Contracts:** `report holidays fetch <year>`; Ollama Cloud `/api/chat`, `/api/web_search`, `/api/web_fetch` with `OLLAMA_API_KEY`.
+**Who acts:** the report author, once a year and when a worker in a new city joins. The author reviews the file before committing.
+**Is not:** called during a monthly report (`monthly-report` reads the committed file). Not national holidays (`national-holidays`).
+**Lives in:** `internal/holidays/`, `holidays/` (planned).
+**Decisions:** 202611292322-fetch-local-holidays-once-a-year-into-a-reviewed-file (offline reports) · 202611292323-use-ollama-cloud-for-the-holiday-fetch (provider, tool loop).
+**State:** planned. No `OLLAMA_API_KEY` in the environment yet.
+
+# Reporting
+
+The monthly report: the numbers, the preview and the PDF.
+
+## monthly-report
+
+**One line:** for one month, each worker's worked days and hours, and the list of their hours off.
+**Language:** month, Hours Worked Report, worked days, worked hours, Hours Off Report, description, days, hours.
+**Owns:** the calculation. Worked days are weekdays minus holidays on weekdays minus time off, within the worker's start and end dates. Hours are days times `hours_per_day` (8). Rows are sorted by name. Each hours-off line reads `<name> (<dd>/<mon>)`.
+**Contracts:** `report [YYYY-MM]`; with no month, the current month from the system clock.
+**Who acts:** the report author.
+**Is not:** how the result is shown (`report-preview`, `report-pdf`). It doesn't decide which days are holidays (`national-holidays`, `local-holidays`).
+**Lives in:** `internal/report/`, `cmd/report/` (planned).
+**Decisions:** 202611292320-build-the-report-as-a-go-cli (CLI, current month by default).
+**State:** planned. A test must reproduce September 2026: 21, 21, 21 and 19 days.
+
+## report-preview
+
+**One line:** the report drawn in the terminal, with a prompt to write the PDF, quit, or edit time off.
+**Language:** preview, dry run, confirm.
+**Owns:** the terminal tables and the `[Y/n/e]` prompt. Nothing is written before the author confirms.
+**Contracts:** `report`, `report --dry-run`, `report -y`.
+**Who acts:** the report author.
+**Is not:** the PDF (`report-pdf`), or the numbers (`monthly-report`).
+**Lives in:** `internal/preview/` (planned).
+**Decisions:** none yet.
+**State:** planned.
+
+## report-pdf
+
+**One line:** the one-page A4 PDF sent to the boss, matching the Google Docs layout.
+**Language:** PDF, `YYYY-MM_Globex.pdf`.
+**Owns:** the layout: bold title, month, two bordered tables with numbers aligned right, in Arial or the embedded Liberation Sans fallback.
+**Contracts:** writes `YYYY-MM_Globex.pdf`; `--open` opens it with `xdg-open`.
+**Who acts:** the report author.
+**Is not:** sending the PDF anywhere. The author emails it.
+**Lives in:** `internal/pdf/` (planned).
+**Decisions:** 202611292324-draw-the-pdf-with-go-pdf-fpdf (fpdf, font fallback).
+**State:** planned.
+
+# Declared, not built
+
+Nothing is built yet. Every capability above is planned.
+
+# Where the words still disagree
+
+- **Hours off** (the report's heading), **time off** (`time_off.yml`) and **PTO** (one label) overlap. The PDF keeps "Hours Off Report". Whether the file should be named after the report's words is open.
+- **Worker** is the code's word. The report only says **Name**. Open whether the team or the boss uses another word.
+
+# Seams worth knowing
+
+- **What counts as a day off** is split: holidays come from `national-holidays` and `local-holidays`, other days from `time-off`, and `monthly-report` merges them. A day that is both a holiday and PTO must count once.
+- **National dates** live in `national-holidays`, and `local-holidays` validates against them. A change to one needs a look at the other.
+
+---
+
+> **How to keep this page true.** A pull request that moves a boundary (a new capability, code moving between capabilities, a change to what one owns) updates the entry in the same diff; the **Is not** line is the one to check. A new word goes into the glossary first, then into a **Language** line. A superseded decision comes off **Decisions**.
