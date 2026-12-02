@@ -47,3 +47,8 @@ Regenerate this table from the files rather than editing it by hand:
 | Date | Decision | Status |
 | --- | --- | --- |
 | 2026-11-29 | [Record architecture decisions with ADRs](./202611292319-record-architecture-decisions-with-adrs.md) | Accepted |
+| 2026-11-29 | [Build the report as a Go CLI](./202611292320-build-the-report-as-a-go-cli.md) | Accepted |
+| 2026-11-29 | [Compute national holidays in code](./202611292321-compute-national-holidays-in-code.md) | Accepted |
+| 2026-11-29 | [Fetch local holidays once a year into a reviewed file](./202611292322-fetch-local-holidays-once-a-year-into-a-reviewed-file.md) | Accepted |
+| 2026-11-29 | [Use Ollama Cloud for the holiday fetch](./202611292323-use-ollama-cloud-for-the-holiday-fetch.md) | Accepted |
+| 2026-11-29 | [Draw the PDF with go-pdf/fpdf](./202611292324-draw-the-pdf-with-go-pdf-fpdf.md) | Accepted |
