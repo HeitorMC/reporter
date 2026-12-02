@@ -65,7 +65,7 @@ Pontos facultativos (Carnaval, Corpus Christi) are labeled as their own kind. A 
 
 `report holidays fetch 2026` runs one agent per unique (state, city) pair and writes `holidays/2026.yml`, with a source URL on every entry. The monthly report never calls the AI. It reads the YAML file, so it works offline and gives the same PDF every time it runs for a given month.
 
-The model can get a date wrong, so the code checks its output: every date falls in the requested year, no name is empty, no entry repeats, and any national holiday it returns matches the computed date. A person reviews the file once a year before committing it.
+The model can get a date wrong, so the code checks its output: every date falls in the requested year, no name is empty, no entry repeats, and any national holiday it returns matches the computed date. A person reviews the file once a year before the report uses it.
 
 ### Ollama instead of Anthropic
 
@@ -100,23 +100,11 @@ The default model is `gpt-oss:120b`, which Ollama's docs suggest for search with
 
 ## Config
 
-```yaml
-# config.yml
-company: "Acme Software - Globex LLC"
-hours_per_day: 8
-pontos_facultativos_off: false
-workers:
-  - { name: Diego Rocha, state: XX, city: "..." }
-  - { name: New Person, state: SP, city: "São Paulo", start_date: 2026-11-10 }
-```
+These files hold real names, cities and days off, so they are gitignored. The repo has `config.example.yml`, `time_off.example.yml` and `holidays.example.yml` with made-up data (see 202612011500-keep-worker-data-out-of-git).
 
-```yaml
-# time_off.yml
-- { name: Diego Rocha, date: 2026-09-04, label: PTO }
-- { name: Bruno Lima, from: 2026-12-22, to: 2026-12-31, label: PTO }
-```
+`config.yml` holds the title, the PDF file name, hours per day, the time zone and the workers (name, state, city, optional `start` and `end`). `time_off.yml` lists days off per worker, as one `date` or a `from`/`to` range. The example files show both.
 
-`start_date` and `end_date` are optional. Someone who joins or leaves mid-month only counts the days they were on the team, and old reports still list them. Weekends inside a PTO range are skipped.
+Someone who joins or leaves mid-month only counts the days they were on the team, and old reports still list them. Weekends inside a PTO range are skipped.
 
 ## CLI
 
@@ -148,9 +136,9 @@ reporter/
 │   ├── report/      worked days and hours, hours off rows
 │   ├── preview/     terminal tables
 │   └── pdf/         fpdf layout
-├── config.yml
-├── time_off.yml
-└── holidays/2026.yml
+├── config.yml           gitignored; config.example.yml is committed
+├── time_off.yml         gitignored; time_off.example.yml is committed
+└── holidays/2026.yml    gitignored; holidays.example.yml is committed
 ```
 
 Dependencies: `go-pdf/fpdf`, `gopkg.in/yaml.v3`, `charmbracelet/lipgloss`.
@@ -159,6 +147,5 @@ A test for September 2026 checks the full report (21/21/21/19 days, 168/168/168/
 
 ## Open questions
 
-1. The state and city of each worker.
-2. Whether pontos facultativos count as days off by default.
-3. `OLLAMA_API_KEY` exported in the shell, to test the fetch against real cities.
+1. Whether pontos facultativos count as days off by default.
+2. `OLLAMA_API_KEY` exported in the shell, to test the fetch against real cities.

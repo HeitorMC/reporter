@@ -1,0 +1,18 @@
+# `report holidays fetch 2026` writes holidays/2026.yml (gitignored) in this shape.
+# Check every entry against its source before building a report.
+
+year: 2026
+locations:
+  - state: SP
+    city: São Paulo
+    holidays:
+      - date: 2026-01-25
+        name: Aniversário de São Paulo
+        scope: city
+        kind: holiday
+        source: https://example.com/the-page-the-agent-read
+      - date: 2026-07-09
+        name: Revolução Constitucionalista
+        scope: state
+        kind: holiday
+        source: https://example.com/the-page-the-agent-read

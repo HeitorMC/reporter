@@ -52,3 +52,4 @@ Regenerate this table from the files rather than editing it by hand:
 | 2026-11-29 | [Fetch local holidays once a year into a reviewed file](./202611292322-fetch-local-holidays-once-a-year-into-a-reviewed-file.md) | Accepted |
 | 2026-11-29 | [Use Ollama Cloud for the holiday fetch](./202611292323-use-ollama-cloud-for-the-holiday-fetch.md) | Accepted |
 | 2026-11-29 | [Draw the PDF with go-pdf/fpdf](./202611292324-draw-the-pdf-with-go-pdf-fpdf.md) | Accepted |
+| 2026-12-01 | [Keep worker data out of git](./202612011500-keep-worker-data-out-of-git.md) | Accepted |

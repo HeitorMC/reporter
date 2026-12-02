@@ -14,9 +14,9 @@ Who is on the client team, where they live, and the days each of them took off.
 **Contracts:** `config.yml` (`workers:` list), read by `monthly-report` and `local-holidays`.
 **Who acts:** the report author, by editing the file. No permissions.
 **Is not:** the days a worker took off (`time-off`), or the holidays a location has (`local-holidays`).
-**Lives in:** `config.yml`, `internal/report/` (planned).
-**Decisions:** 202611292320-build-the-report-as-a-go-cli (YAML config, no UI).
-**State:** planned. The state and city of each worker are not known yet.
+**Lives in:** `config.yml` (gitignored), `config.example.yml`, `internal/report/` (planned).
+**Decisions:** 202611292320-build-the-report-as-a-go-cli (YAML config, no UI) · 202612011500-keep-worker-data-out-of-git (real data stays local).
+**State:** planned.
 
 ## time-off
 
@@ -26,8 +26,8 @@ Who is on the client team, where they live, and the days each of them took off.
 **Contracts:** `time_off.yml`; the `e` key in the preview opens it in `$EDITOR`.
 **Who acts:** the report author, every month.
 **Is not:** holidays, national or local (`national-holidays`, `local-holidays`). It doesn't compute worked days (`monthly-report`).
-**Lives in:** `time_off.yml`, `internal/report/` (planned).
-**Decisions:** none yet.
+**Lives in:** `time_off.yml` (gitignored), `time_off.example.yml`, `internal/report/` (planned).
+**Decisions:** 202612011500-keep-worker-data-out-of-git (real data stays local).
 **State:** planned. Only PTO is known as a label. Sick days and other kinds are open.
 
 # Calendar
@@ -52,10 +52,10 @@ Which weekdays are holidays, and for whom.
 **Language:** state holiday, city holiday, source URL, fetch, review.
 **Owns:** `holidays/<year>.yml`. Every entry has a date, name, scope, kind and source URL. Dates fall in the file's year, nothing repeats, and national dates match `national-holidays`.
 **Contracts:** `report holidays fetch <year>`; Ollama Cloud `/api/chat`, `/api/web_search`, `/api/web_fetch` with `OLLAMA_API_KEY`.
-**Who acts:** the report author, once a year and when a worker in a new city joins. The author reviews the file before committing.
+**Who acts:** the report author, once a year and when a worker in a new city joins. The author reviews the file before the report uses it.
 **Is not:** called during a monthly report (`monthly-report` reads the committed file). Not national holidays (`national-holidays`).
-**Lives in:** `internal/holidays/`, `holidays/` (planned).
-**Decisions:** 202611292322-fetch-local-holidays-once-a-year-into-a-reviewed-file (offline reports) · 202611292323-use-ollama-cloud-for-the-holiday-fetch (provider, tool loop).
+**Lives in:** `internal/holidays/` (planned), `holidays/` (gitignored), `holidays.example.yml`.
+**Decisions:** 202611292322-fetch-local-holidays-once-a-year-into-a-reviewed-file (offline reports) · 202611292323-use-ollama-cloud-for-the-holiday-fetch (provider, tool loop) · 202612011500-keep-worker-data-out-of-git (the file isn't committed).
 **State:** planned. No `OLLAMA_API_KEY` in the environment yet.
 
 # Reporting

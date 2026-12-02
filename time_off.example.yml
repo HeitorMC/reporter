@@ -1,0 +1,10 @@
+# Copy to time_off.yml (gitignored). Days off that no calendar can predict.
+
+time_off:
+  - worker: Diego Rocha
+    date: 2026-09-04
+    label: PTO
+  - worker: Bruno Lima
+    from: 2026-12-21 # weekends inside a range don't count
+    to: 2026-12-30
+    label: PTO

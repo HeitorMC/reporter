@@ -1,0 +1,9 @@
+# Real team data stays on the machine that builds the report.
+# Copy the *.example.yml files to start.
+/config.yml
+/time_off.yml
+/holidays/
+
+# Built reports and the CLI binary.
+*.pdf
+/report

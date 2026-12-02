@@ -1,0 +1,28 @@
+# Copy to config.yml (gitignored) and fill in the real team.
+
+title: "Acme Software - Globex LLC"
+# The PDF is saved as YYYY-MM_<file_name>.pdf.
+file_name: Globex
+hours_per_day: 8
+# "Current month" is read in this time zone.
+timezone: America/Sao_Paulo
+
+# Order doesn't matter: reports sort workers by name.
+workers:
+  - name: Ana Souza
+    state: SP
+    city: São Paulo
+  - name: Bruno Lima
+    state: SC
+    city: Florianópolis
+  - name: Carla Mendes
+    state: PR
+    city: Curitiba
+  - name: Diego Rocha
+    state: RS
+    city: Porto Alegre
+  - name: Elisa Prado
+    state: MG
+    city: Belo Horizonte
+    start: 2026-11-10 # optional: joined mid-month
+    end: 2027-03-31 # optional: left the team
