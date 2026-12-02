@@ -1,0 +1,44 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  docs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: ADR check
+        run: |
+          if [ "${{ github.event_name }}" = pull_request ]; then
+            bash scripts/adr.sh --base HEAD^1
+          else
+            bash scripts/adr.sh
+          fi
+      - name: Capability map check
+        run: bash scripts/capability-map.sh
+
+  go:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # Skipped until the first Go code lands.
+      - uses: actions/setup-go@v5
+        if: hashFiles('go.mod') != ''
+        with:
+          go-version-file: go.mod
+      - name: Go gates
+        if: hashFiles('go.mod') != ''
+        run: |
+          test -z "$(gofmt -l .)"
+          go vet ./...
+          go fix -diff ./...
+          go test -race -count=1 ./...
