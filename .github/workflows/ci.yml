@@ -37,8 +37,7 @@ jobs:
           go-version-file: go.mod
       - name: Go gates
         if: hashFiles('go.mod') != ''
-        run: |
-          test -z "$(gofmt -l .)"
-          go vet ./...
-          go fix -diff ./...
-          go test -race -count=1 ./...
+        run: make go-check
+      - name: End-to-end tests
+        if: hashFiles('go.mod') != ''
+        run: make e2e
