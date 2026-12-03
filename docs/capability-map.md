@@ -42,9 +42,9 @@ Which weekdays are holidays, and for whom.
 **Contracts:** a Go function that returns the holidays of a year; used by `monthly-report` and to validate `local-holidays` output.
 **Who acts:** nobody at runtime. A law change means a code change.
 **Is not:** state or city holidays (`local-holidays`).
-**Lives in:** `internal/calendar/` (planned).
+**Lives in:** `internal/calendar/`.
 **Decisions:** 202611292321-compute-national-holidays-in-code (rules in code, no library) · 202612011501-ask-about-each-ponto-facultativo (no global setting).
-**State:** planned.
+**State:** built. Lists pontos facultativos without deciding them; `time-off` holds the answers.
 
 ## local-holidays
 
