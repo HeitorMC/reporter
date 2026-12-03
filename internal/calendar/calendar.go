@@ -3,6 +3,7 @@
 package calendar
 
 import (
+	"fmt"
 	"slices"
 	"time"
 )
@@ -29,6 +30,15 @@ type Day struct {
 // compare with Equal and never shift with the machine's time zone.
 func Date(year int, month time.Month, day int) time.Time {
 	return time.Date(year, month, day, 0, 0, 0, 0, time.UTC)
+}
+
+// ParseDate reads a YYYY-MM-DD date as midnight UTC, like Date.
+func ParseDate(s string) (time.Time, error) {
+	d, err := time.Parse(time.DateOnly, s)
+	if err != nil {
+		return time.Time{}, fmt.Errorf("%q is not a YYYY-MM-DD date", s)
+	}
+	return d, nil
 }
 
 // IsWeekday reports whether t falls Monday to Friday.

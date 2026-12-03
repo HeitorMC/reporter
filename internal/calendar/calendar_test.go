@@ -1,6 +1,7 @@
 package calendar
 
 import (
+	"fmt"
 	"testing"
 	"time"
 )
@@ -88,6 +89,19 @@ func TestDateIsMidnightUTC(t *testing.T) {
 	d := Date(2026, time.September, 7)
 	if d.Location() != time.UTC || d.Hour() != 0 || d.Minute() != 0 {
 		t.Errorf("Date(2026, 9, 7) = %s, want midnight UTC", d)
+	}
+}
+
+func TestParseDate(t *testing.T) {
+	got, err := ParseDate("2026-09-07")
+	if err != nil || !got.Equal(Date(2026, time.September, 7)) {
+		t.Errorf(`ParseDate("2026-09-07") = %s, %v`, got, err)
+	}
+	for _, bad := range []string{"", "2026-13-01", "07/09/2026", "2026-9-7"} {
+		_, err := ParseDate(bad)
+		if want := fmt.Sprintf("%q is not a YYYY-MM-DD date", bad); err == nil || err.Error() != want {
+			t.Errorf("ParseDate(%q) error = %v, want %q", bad, err, want)
+		}
 	}
 }
 
