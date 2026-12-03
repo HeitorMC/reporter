@@ -70,9 +70,9 @@ The monthly report: the numbers, the preview and the PDF.
 **Contracts:** `report [YYYY-MM]`; with no month, the current month from the system clock.
 **Who acts:** the report author.
 **Is not:** how the result is shown (`report-preview`, `report-pdf`). It doesn't decide which days are holidays (`national-holidays`, `local-holidays`).
-**Lives in:** `internal/report/`, `cmd/report/` (planned).
+**Lives in:** `internal/report/`; `cmd/report/` (planned).
 **Decisions:** 202611292320-build-the-report-as-a-go-cli (CLI, current month by default).
-**State:** planned. A test must reproduce September 2026: 21, 21, 21 and 19 days.
+**State:** built. A test reproduces September 2026 (21, 21, 21 and 19 days). Refuses to build while a ponto facultativo in the month has no answer.
 
 ## report-preview
 
