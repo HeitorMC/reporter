@@ -35,6 +35,10 @@ jobs:
         if: hashFiles('go.mod') != ''
         with:
           go-version-file: go.mod
+      # pdftotext and pdffonts check the PDF; without them those tests skip.
+      - name: Install poppler-utils
+        if: hashFiles('go.mod') != ''
+        run: sudo apt-get update && sudo apt-get install -y poppler-utils
       - name: Go gates
         if: hashFiles('go.mod') != ''
         run: make go-check

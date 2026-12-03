@@ -43,6 +43,17 @@ func (p LinePrompter) Ask(question string) (string, error) {
 	return strings.TrimRight(line, "\r\n"), nil
 }
 
+// NewOpener returns a function that hands a file to openCommand, like
+// xdg-open, which shows it in the desktop's default viewer.
+func NewOpener(openCommand string) func(path string) error {
+	return func(path string) error {
+		if out, err := exec.Command(openCommand, path).CombinedOutput(); err != nil {
+			return fmt.Errorf("%s %s: %w: %s", openCommand, path, err, strings.TrimSpace(string(out)))
+		}
+		return nil
+	}
+}
+
 // NewEditor returns a function that opens a file in editorCommand (the value
 // of $EDITOR, which may carry arguments like "code -w") and waits for it to
 // close. An empty command falls back to vi.

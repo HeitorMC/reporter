@@ -47,6 +47,32 @@ func TestYesWritesWithoutAsking(t *testing.T) {
 	}
 }
 
+func TestOpenShowsTheWrittenPDF(t *testing.T) {
+	r := newTestRun(t, false)
+	if code := r.run("2026-09", "-y", "--open"); code != 0 {
+		t.Fatalf("exit %d, stderr %q", code, r.stderr)
+	}
+	if want := []string{filepath.Join(r.dir, "2026-09_Globex.pdf")}; !slices.Equal(r.opener.opened, want) {
+		t.Errorf("opened %q, want %q", r.opener.opened, want)
+	}
+}
+
+func TestOpenIsSkippedWhenNothingIsWritten(t *testing.T) {
+	r := newTestRun(t, false)
+	if code := r.run("2026-09", "--dry-run", "--open"); code != 0 || len(r.opener.opened) != 0 {
+		t.Errorf("exit %d, opened %q, want nothing opened", code, r.opener.opened)
+	}
+}
+
+func TestNewOpenerReportsAFailedCommand(t *testing.T) {
+	if err := NewOpener("true")("x.pdf"); err != nil {
+		t.Errorf("true: error = %v", err)
+	}
+	if err := NewOpener("false")("x.pdf"); err == nil || !strings.HasPrefix(err.Error(), "false x.pdf: ") {
+		t.Errorf("false: error = %v, want it to name the command and file", err)
+	}
+}
+
 func TestConfirmPromptAnswers(t *testing.T) {
 	tests := map[string]struct {
 		answers []string

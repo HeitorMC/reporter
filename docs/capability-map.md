@@ -94,9 +94,9 @@ The monthly report: the numbers, the preview and the PDF.
 **Contracts:** writes `YYYY-MM_Globex.pdf`; `--open` opens it with `xdg-open`.
 **Who acts:** the report author.
 **Is not:** sending the PDF anywhere. The author emails it.
-**Lives in:** `internal/pdf/` (planned).
+**Lives in:** `internal/pdf/` (Liberation Sans and its license in `internal/pdf/fonts/`), `cmd/report/`.
 **Decisions:** 202611292324-draw-the-pdf-with-go-pdf-fpdf (fpdf, font fallback).
-**State:** planned.
+**State:** built. Text positions match the hand-made September PDF to within 0.01pt; falls back to the embedded Liberation Sans when Arial isn't installed.
 
 # Declared, not built
 

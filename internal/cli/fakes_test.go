@@ -54,6 +54,16 @@ func (w *recordingPDFWriter) write(path string, r report.Report, _ config.Config
 	return nil
 }
 
+// recordingOpener records the files it was asked to show.
+type recordingOpener struct {
+	opened []string
+}
+
+func (o *recordingOpener) open(path string) error {
+	o.opened = append(o.opened, path)
+	return nil
+}
+
 func fixedClock(t time.Time) func() time.Time {
 	return func() time.Time { return t }
 }
@@ -67,14 +77,15 @@ type testRun struct {
 	prompter *scriptedPrompter
 	editor   *recordingEditor
 	pdf      *recordingPDFWriter
+	opener   *recordingOpener
 }
 
 func newTestRun(t *testing.T, interactive bool, answers ...string) *testRun {
 	t.Helper()
 	r := &testRun{dir: copyTestdata(t), stdout: &strings.Builder{}, stderr: &strings.Builder{},
-		prompter: &scriptedPrompter{answers: answers}, editor: &recordingEditor{}, pdf: &recordingPDFWriter{}}
+		prompter: &scriptedPrompter{answers: answers}, editor: &recordingEditor{}, pdf: &recordingPDFWriter{}, opener: &recordingOpener{}}
 	r.app = App{Stdout: r.stdout, Stderr: r.stderr, Now: fixedClock(time.Date(2026, time.September, 30, 12, 0, 0, 0, time.UTC)),
-		Prompter: r.prompter, Interactive: interactive, Edit: r.editor.edit, WritePDF: r.pdf.write}
+		Prompter: r.prompter, Interactive: interactive, Edit: r.editor.edit, WritePDF: r.pdf.write, Open: r.opener.open}
 	return r
 }
 

@@ -28,6 +28,8 @@ type App struct {
 	Edit func(path string) error
 	// WritePDF writes the report to path.
 	WritePDF func(path string, r report.Report, cfg config.Config) error
+	// Open shows a written PDF to the author, for --open.
+	Open func(path string) error
 }
 
 // Run runs the command with args (without the program name) and returns the

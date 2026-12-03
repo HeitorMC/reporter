@@ -1,0 +1,118 @@
+package pdf
+
+import (
+	"bytes"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	"reporter/internal/calendar"
+	"reporter/internal/report"
+)
+
+var september = report.Report{
+	Month:  calendar.Date(2026, time.September, 1),
+	Worked: []report.WorkedRow{{Name: "Ana Souza", Days: 21, Hours: 168}, {Name: "Diego Rocha", Days: 19, Hours: 152}},
+	Off: []report.OffRow{
+		{Name: "Ana Souza", Reasons: []string{"Dia da Independência (07/sep)"}, Days: 1, Hours: 8},
+		{Name: "Diego Rocha", Reasons: []string{"PTO (04/sep)", "Nossa Senhora da Graça (08/sep)"}, Days: 2, Hours: 16},
+	},
+}
+
+func TestWriteDrawsBothTables(t *testing.T) {
+	path := writeSeptember(t, EmbeddedFonts())
+	text := pdftotext(t, path)
+	for _, want := range []string{
+		"Acme Software - Globex LLC", "September 2026", "Hours Worked Report", "Hours Off Report",
+		"Diego Rocha", "19", "152", "PTO (04/sep)", "Nossa Senhora da Graça (08/sep)",
+	} {
+		if !strings.Contains(text, want) {
+			t.Errorf("PDF text is missing %q:\n%s", want, text)
+		}
+	}
+}
+
+func TestWriteMakesOneA4Page(t *testing.T) {
+	content, err := os.ReadFile(writeSeptember(t, EmbeddedFonts()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.HasPrefix(content, []byte("%PDF-")) || bytes.Count(content, []byte("/Type /Page\n")) != 1 {
+		t.Errorf("want one PDF page; got %d bytes starting %q", len(content), content[:min(8, len(content))])
+	}
+	if !bytes.Contains(content, []byte("/MediaBox [0 0 595.28 841.89]")) {
+		t.Error("page is not A4 (595.28 x 841.89 pt)")
+	}
+}
+
+func TestEmbeddedFontIsNamedInThePDF(t *testing.T) {
+	if _, err := exec.LookPath("pdffonts"); err != nil {
+		t.Skip("pdffonts (poppler-utils) is not installed")
+	}
+	out, err := exec.Command("pdffonts", writeSeptember(t, EmbeddedFonts())).Output()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(out), "utf8liberationsans") || !strings.Contains(string(out), "utf8liberationsansB") {
+		t.Errorf("pdffonts =\n%s\nwant the regular and bold Liberation Sans", out)
+	}
+}
+
+func TestLoadFontsNamesTheMissingFile(t *testing.T) {
+	missing := filepath.Join(t.TempDir(), "Arial.ttf")
+	_, err := LoadFonts("Arial", missing, missing)
+	if err == nil || !strings.HasPrefix(err.Error(), "font Arial: open "+missing) {
+		t.Errorf("error = %v, want it to name the font and the file", err)
+	}
+}
+
+func TestEmbeddedFontsAreTrueType(t *testing.T) {
+	fonts := EmbeddedFonts()
+	trueType := []byte{0, 1, 0, 0}
+	if !bytes.HasPrefix(fonts.Regular, trueType) || !bytes.HasPrefix(fonts.Bold, trueType) {
+		t.Error("embedded fonts are not TrueType files")
+	}
+}
+
+func TestRowGrowsWithItsLines(t *testing.T) {
+	p := newPage(EmbeddedFonts())
+	bottom := p.row(100, offColumns, []string{"Diego Rocha", "a\nb\nc", "3", "24"})
+	if want := 100 + rowHeight + 2*lineHeight; bottom != want {
+		t.Errorf("bottom = %.2f, want %.2f", bottom, want)
+	}
+}
+
+func TestHeaderIsLeftAligned(t *testing.T) {
+	for _, col := range leftAligned(workedColumns) {
+		if col.right {
+			t.Fatal("header column aligned right")
+		}
+	}
+	if !workedColumns[1].right {
+		t.Error("leftAligned changed the columns it was given")
+	}
+}
+
+func writeSeptember(t *testing.T, fonts Fonts) string {
+	t.Helper()
+	path := filepath.Join(t.TempDir(), "2026-09_Globex.pdf")
+	if err := Write(path, september, "Acme Software - Globex LLC", fonts); err != nil {
+		t.Fatal(err)
+	}
+	return path
+}
+
+func pdftotext(t *testing.T, path string) string {
+	t.Helper()
+	if _, err := exec.LookPath("pdftotext"); err != nil {
+		t.Skip("pdftotext (poppler-utils) is not installed")
+	}
+	out, err := exec.Command("pdftotext", "-layout", path, "-").Output()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(out)
+}

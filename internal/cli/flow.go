@@ -127,6 +127,9 @@ func (a App) write(run monthRun, r report.Report) error {
 		return err
 	}
 	fmt.Fprintf(a.Stdout, "Wrote %s.\n", path)
+	if run.opts.open {
+		return a.Open(path)
+	}
 	return nil
 }
 

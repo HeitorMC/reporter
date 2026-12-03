@@ -1,0 +1,33 @@
+Acme Software - Globex LLC
+September 2026
+
+
+Hours Worked Report
+
+Name                                              Worked days        Worked Hours
+
+Ana Souza                                                       21                   168
+
+Bruno Lima                                                      21                   168
+
+Carla Mendes                                                    21                   168
+
+Diego Rocha                                                     19                   152
+
+
+
+
+Hours Off Report
+
+Name                         Description                         Days        Hours
+
+Ana Souza                    Dia da Independência (07/sep)               1             8
+
+Bruno Lima                   Dia da Independência (07/sep)               1             8
+
+Carla Mendes                 Dia da Independência (07/sep)               1             8
+
+Diego Rocha                  PTO (04/sep)                                3            24
+                             Dia da Independência (07/sep)
+                             Nossa Senhora da Graça (08/sep)
+

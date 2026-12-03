@@ -44,6 +44,41 @@ func TestE2EDryRunMatchesSeptember(t *testing.T) {
 	}
 }
 
+func TestE2EWritesTheSeptemberPDF(t *testing.T) {
+	dir := workspace(t)
+	got := runReport(t, dir, "", "2026-09", "-y")
+	if got.code != 0 || !strings.HasSuffix(got.stdout, "Wrote 2026-09_Globex.pdf.\n") {
+		t.Fatalf("exit %d, stderr %q, stdout:\n%s", got.code, got.stderr, got.stdout)
+	}
+	pdf := filepath.Join(dir, "2026-09_Globex.pdf")
+	want := readFile(t, filepath.Join("testdata", "september-pdf.txt"))
+	if text := poppler(t, "pdftotext", "-layout", pdf, "-"); text != want {
+		t.Errorf("PDF text:\n%s\nwant:\n%s", text, want)
+	}
+	fonts := poppler(t, "pdffonts", pdf)
+	if !strings.Contains(fonts, "utf8arial ") && !strings.Contains(fonts, "utf8liberationsans ") {
+		t.Errorf("pdffonts =\n%s\nwant Arial or the embedded Liberation Sans", fonts)
+	}
+}
+
+func TestE2EOpenHandsThePDFToXdgOpen(t *testing.T) {
+	dir := workspace(t)
+	bin := t.TempDir()
+	opened := filepath.Join(bin, "opened")
+	writeFile(t, filepath.Join(bin, "xdg-open"), "#!/bin/sh\nprintf '%s' \"$1\" > "+opened+"\n")
+	if err := os.Chmod(filepath.Join(bin, "xdg-open"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	cmd := exec.Command(binary, "2026-09", "-y", "--open")
+	cmd.Env = append(os.Environ(), "PATH="+bin+string(os.PathListSeparator)+os.Getenv("PATH"))
+	if got := run(t, cmd, dir, ""); got.code != 0 {
+		t.Fatalf("exit %d, stderr %q", got.code, got.stderr)
+	}
+	if got := readFile(t, opened); got != "2026-09_Globex.pdf" {
+		t.Errorf("xdg-open got %q, want 2026-09_Globex.pdf", got)
+	}
+}
+
 func TestE2EUnansweredPontoStopsWithoutATerminal(t *testing.T) {
 	got := runReport(t, workspace(t), "", "2026-12", "-y")
 	want := "report: no answer yet for ponto facultativo Véspera de Natal (24/dec), Véspera de Ano Novo (31/dec)"
@@ -125,6 +160,20 @@ func run(t *testing.T, cmd *exec.Cmd, dir, stdin string) result {
 		t.Fatalf("%s did not run", cmd)
 	}
 	return result{cmd.ProcessState.ExitCode(), stdout.String(), stderr.String()}
+}
+
+// poppler runs one of the poppler-utils commands, skipping the test when
+// they aren't installed.
+func poppler(t *testing.T, name string, args ...string) string {
+	t.Helper()
+	if _, err := exec.LookPath(name); err != nil {
+		t.Skipf("%s (poppler-utils) is not installed", name)
+	}
+	out, err := exec.Command(name, args...).Output()
+	if err != nil {
+		t.Fatalf("%s: %v", name, err)
+	}
+	return string(out)
 }
 
 func workspace(t *testing.T) string {
