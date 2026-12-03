@@ -28,7 +28,7 @@ Who is on the client team, where they live, and the days each of them took off.
 **Is not:** holidays, national or local (`national-holidays`, `local-holidays`). It doesn't compute worked days (`monthly-report`).
 **Lives in:** `time_off.yml` (gitignored), `time_off.example.yml`, `internal/config/`.
 **Decisions:** 202612011500-keep-worker-data-out-of-git (real data stays local) · 202612011501-ask-about-each-ponto-facultativo (per-date answers).
-**State:** partial: loading and validation built; the prompt that saves ponto facultativo answers is planned. Only PTO is known as a label. Sick days and other kinds are open.
+**State:** built: loading, validation, and the prompt that saves ponto facultativo answers. Only PTO is known as a label. Sick days and other kinds are open.
 
 # Calendar
 
@@ -70,7 +70,7 @@ The monthly report: the numbers, the preview and the PDF.
 **Contracts:** `report [YYYY-MM]`; with no month, the current month from the system clock.
 **Who acts:** the report author.
 **Is not:** how the result is shown (`report-preview`, `report-pdf`). It doesn't decide which days are holidays (`national-holidays`, `local-holidays`).
-**Lives in:** `internal/report/`; `cmd/report/` (planned).
+**Lives in:** `internal/report/`, `internal/cli/`, `cmd/report/`.
 **Decisions:** 202611292320-build-the-report-as-a-go-cli (CLI, current month by default).
 **State:** built. A test reproduces September 2026 (21, 21, 21 and 19 days). Refuses to build while a ponto facultativo in the month has no answer.
 
@@ -82,9 +82,9 @@ The monthly report: the numbers, the preview and the PDF.
 **Contracts:** `report`, `report --dry-run`, `report -y`.
 **Who acts:** the report author.
 **Is not:** the PDF (`report-pdf`), or the numbers (`monthly-report`).
-**Lives in:** `internal/preview/` (planned).
+**Lives in:** `internal/preview/`, `internal/cli/`.
 **Decisions:** none yet.
-**State:** planned.
+**State:** built. Without a terminal it needs `-y` or `--dry-run`; it asks about pontos facultativos only when it may write files.
 
 ## report-pdf
 

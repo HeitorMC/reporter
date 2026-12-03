@@ -1,0 +1,153 @@
+//go:build e2e
+
+// End-to-end tests: they build the real binary and run it in a temporary copy
+// of the CLI fixtures, with made-up workers. Run them with make e2e.
+package main
+
+import (
+	"bytes"
+	"errors"
+	"fmt"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+var binary string
+
+func TestMain(m *testing.M) {
+	dir, err := os.MkdirTemp("", "report-e2e")
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
+	binary = filepath.Join(dir, "report")
+	if out, err := exec.Command("go", "build", "-o", binary, ".").CombinedOutput(); err != nil {
+		fmt.Fprintf(os.Stderr, "go build: %v\n%s", err, out)
+		os.Exit(1)
+	}
+	code := m.Run()
+	os.RemoveAll(dir)
+	os.Exit(code)
+}
+
+func TestE2EDryRunMatchesSeptember(t *testing.T) {
+	got := runReport(t, workspace(t), "", "2026-09", "--dry-run")
+	want, err := os.ReadFile(filepath.Join("testdata", "september-dry-run.txt"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.code != 0 || got.stdout != string(want) {
+		t.Errorf("exit %d, stderr %q, stdout:\n%s\nwant:\n%s", got.code, got.stderr, got.stdout, want)
+	}
+}
+
+func TestE2EUnansweredPontoStopsWithoutATerminal(t *testing.T) {
+	got := runReport(t, workspace(t), "", "2026-12", "-y")
+	want := "report: no answer yet for ponto facultativo Véspera de Natal (24/dec), Véspera de Ano Novo (31/dec)"
+	if got.code != 1 || !strings.HasPrefix(got.stderr, want) {
+		t.Errorf("exit %d, stderr %q, want it to start with %q", got.code, got.stderr, want)
+	}
+}
+
+func TestE2EPontoAnswersAreSavedFromATerminal(t *testing.T) {
+	dir := workspace(t)
+	got := runInTerminal(t, dir, "y\nn\nn\n", "2026-12")
+	if got.code != 0 || !strings.Contains(got.stdout, "Nothing written.") {
+		t.Fatalf("exit %d, output:\n%s", got.code, got.stdout)
+	}
+	saved := readFile(t, filepath.Join(dir, "time_off.yml"))
+	if !strings.Contains(saved, "2026-12-24: off") || !strings.Contains(saved, "2026-12-31: worked") ||
+		!strings.HasPrefix(saved, "# Days off that no calendar can predict.") {
+		t.Errorf("time_off.yml =\n%s\nwant both answers and the comment kept", saved)
+	}
+	if pdfs, _ := filepath.Glob(filepath.Join(dir, "*.pdf")); len(pdfs) != 0 {
+		t.Errorf("found %q, want no PDF after answering n", pdfs)
+	}
+}
+
+func TestE2EConfirmPromptNeedsATerminal(t *testing.T) {
+	got := runReport(t, workspace(t), "", "2026-09")
+	if got.code != 1 || !strings.Contains(got.stderr, "stdin is not a terminal; use -y to write it, or --dry-run to only preview") {
+		t.Errorf("exit %d, stderr %q", got.code, got.stderr)
+	}
+}
+
+func TestE2EConfigTypoFailsLoudly(t *testing.T) {
+	dir := workspace(t)
+	writeFile(t, filepath.Join(dir, "config.yml"), "title: T\nfile_name: Globex\nworkers:\n  - {name: Ana Souza, state: SP, city: X, start_date: 2026-01-01}\n")
+	got := runReport(t, dir, "", "2026-09", "--dry-run")
+	if got.code != 1 || !strings.Contains(got.stderr, "config.yml") || !strings.Contains(got.stderr, "start_date") {
+		t.Errorf("exit %d, stderr %q", got.code, got.stderr)
+	}
+}
+
+func TestE2EBadMonthIsAUsageError(t *testing.T) {
+	got := runReport(t, workspace(t), "", "2026-13")
+	want := "report: month \"2026-13\" is not YYYY-MM, like 2026-09\nRun report -h for help.\n"
+	if got.code != 2 || got.stderr != want {
+		t.Errorf("exit %d, stderr %q, want %q", got.code, got.stderr, want)
+	}
+}
+
+type result struct {
+	code   int
+	stdout string
+	stderr string
+}
+
+// runReport runs the binary in dir. Its stdin is not a terminal.
+func runReport(t *testing.T, dir, stdin string, args ...string) result {
+	t.Helper()
+	return run(t, exec.Command(binary, args...), dir, stdin)
+}
+
+// runInTerminal runs the binary under script(1), so it sees a terminal and
+// prompts. stdin holds the answers, one per line; the output has the terminal
+// echo of each answer mixed in.
+func runInTerminal(t *testing.T, dir, stdin string, args ...string) result {
+	t.Helper()
+	if _, err := exec.LookPath("script"); err != nil {
+		t.Skip("script(1) is not installed, so there's no way to fake a terminal")
+	}
+	command := strings.Join(append([]string{binary}, args...), " ")
+	return run(t, exec.Command("script", "--quiet", "--return", "--command", command, "/dev/null"), dir, stdin)
+}
+
+func run(t *testing.T, cmd *exec.Cmd, dir, stdin string) result {
+	t.Helper()
+	cmd.Dir, cmd.Stdin = dir, strings.NewReader(stdin)
+	var stdout, stderr bytes.Buffer
+	cmd.Stdout, cmd.Stderr = &stdout, &stderr
+	if _, isExit := errors.AsType[*exec.ExitError](cmd.Run()); !isExit && cmd.ProcessState == nil {
+		t.Fatalf("%s did not run", cmd)
+	}
+	return result{cmd.ProcessState.ExitCode(), stdout.String(), stderr.String()}
+}
+
+func workspace(t *testing.T) string {
+	t.Helper()
+	dir := t.TempDir()
+	if err := os.CopyFS(dir, os.DirFS(filepath.Join("..", "..", "internal", "cli", "testdata"))); err != nil {
+		t.Fatal(err)
+	}
+	return dir
+}
+
+func readFile(t *testing.T, path string) string {
+	t.Helper()
+	content, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(content)
+}
+
+func writeFile(t *testing.T, path, content string) {
+	t.Helper()
+	if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
+		t.Fatal(err)
+	}
+}

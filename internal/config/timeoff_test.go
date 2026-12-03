@@ -78,6 +78,22 @@ func TestTimeOffEntryCovers(t *testing.T) {
 	}
 }
 
+func TestSavePontoAnswerIsReadBack(t *testing.T) {
+	path := writeYAML(t, "time_off:\n  - {worker: Diego Rocha, date: 2026-09-04}\n")
+	day := calendar.Date(2026, time.December, 24)
+	if err := SavePontoAnswer(path, day, PontoOff); err != nil {
+		t.Fatal(err)
+	}
+	timeOff, err := LoadTimeOff(path, testWorkers)
+	if err != nil {
+		t.Fatal(err)
+	}
+	assertPonto(t, timeOff, day, PontoOff, true)
+	if len(timeOff.Entries) != 1 {
+		t.Errorf("Entries = %+v, want the original entry kept", timeOff.Entries)
+	}
+}
+
 func assertPonto(t *testing.T, timeOff TimeOff, day time.Time, want PontoAnswer, wantOK bool) {
 	t.Helper()
 	got, ok := timeOff.PontoAnswer(day)

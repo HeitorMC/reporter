@@ -1,0 +1,7 @@
+title: Acme Software - Globex LLC
+file_name: Globex
+workers:
+  - {name: Diego Rocha, state: RS, city: Cidade Exemplo}
+  - {name: Carla Mendes, state: PR, city: Curitiba}
+  - {name: Ana Souza, state: SP, city: São Paulo}
+  - {name: Bruno Lima, state: SC, city: Florianópolis}
