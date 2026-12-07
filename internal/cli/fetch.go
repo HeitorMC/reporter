@@ -1,0 +1,169 @@
+package cli
+
+import (
+	"cmp"
+	"context"
+	"errors"
+	"flag"
+	"fmt"
+	"io"
+	"io/fs"
+	"slices"
+	"strconv"
+	"time"
+
+	"reporter/internal/calendar"
+	"reporter/internal/config"
+	"reporter/internal/holidays"
+)
+
+// DefaultModel is the Ollama Cloud model the fetch uses unless --model says
+// otherwise (202612061440-use-glm-5-4-as-the-default-holiday-model).
+const DefaultModel = "glm-5.4"
+
+const holidaysUsage = `Usage: report holidays fetch [YYYY] [flags]
+
+Asks an AI model (Ollama Cloud) for the state and city holidays of every
+place in config.yml, for a year (the current one by default), and writes
+holidays/<year>.yml. Places already in the file are skipped.
+
+Needs OLLAMA_API_KEY, from the environment or a .env file (never commit it).
+
+Flags:
+  --force              fetch every place again
+  --model NAME         Ollama model (default ` + DefaultModel + `)
+  --config PATH        config file (default config.yml)
+  --holidays-dir DIR   folder for <year>.yml (default holidays)
+`
+
+type fetchOptions struct {
+	year        int
+	force       bool
+	model       string
+	configPath  string
+	holidaysDir string
+}
+
+// place is one state and city that workers live in.
+type place struct {
+	State string
+	City  string
+}
+
+func (a App) runHolidays(ctx context.Context, args []string) error {
+	opts, err := parseFetchArgs(args)
+	if errors.Is(err, flag.ErrHelp) {
+		fmt.Fprint(a.Stdout, holidaysUsage)
+		return nil
+	}
+	if err != nil {
+		return usageError{err}
+	}
+	return a.fetchHolidays(ctx, opts)
+}
+
+func parseFetchArgs(args []string) (fetchOptions, error) {
+	if len(args) == 0 || args[0] != "fetch" {
+		return fetchOptions{}, errors.New(`the holidays command needs "fetch": report holidays fetch [YYYY]`)
+	}
+	var o fetchOptions
+	fs := flag.NewFlagSet("report holidays fetch", flag.ContinueOnError)
+	fs.SetOutput(io.Discard)
+	fs.BoolVar(&o.force, "force", false, "")
+	fs.StringVar(&o.model, "model", DefaultModel, "")
+	fs.StringVar(&o.configPath, "config", "config.yml", "")
+	fs.StringVar(&o.holidaysDir, "holidays-dir", "holidays", "")
+	positional, err := parseInterleaved(fs, args[1:])
+	if err != nil || len(positional) == 0 {
+		return o, err
+	}
+	if len(positional) > 1 {
+		return o, fmt.Errorf("got %d years %q; want at most one, like 2026", len(positional), positional)
+	}
+	o.year, err = parseYear(positional[0])
+	return o, err
+}
+
+func parseYear(s string) (int, error) {
+	year, err := strconv.Atoi(s)
+	if err != nil || year < 2000 || year > 2100 {
+		return 0, fmt.Errorf("year %q is not a 4-digit year like 2026", s)
+	}
+	return year, nil
+}
+
+func (a App) fetchHolidays(ctx context.Context, o fetchOptions) error {
+	cfg, err := config.LoadConfig(o.configPath)
+	if err != nil {
+		return err
+	}
+	year := cmp.Or(o.year, a.Now().In(cfg.Location).Year())
+	file, err := loadForUpdate(o.holidaysDir, year)
+	if err != nil {
+		return err
+	}
+	todo := placesToFetch(cfg.Workers, file, o.force)
+	if len(todo) == 0 {
+		fmt.Fprintf(a.Stdout, "Every place is already in %s. Use --force to fetch them again.\n", holidays.Path(o.holidaysDir, year))
+		return nil
+	}
+	fetcher, err := a.NewFetcher(o.model, a.Stdout)
+	if err != nil {
+		return err
+	}
+	return a.fetchPlaces(ctx, fetcher, file, todo, o.holidaysDir)
+}
+
+// fetchPlaces saves after every place, so a failure or Ctrl-C keeps the
+// places already fetched.
+func (a App) fetchPlaces(ctx context.Context, fetcher holidays.Fetcher, file holidays.File, todo []place, dir string) error {
+	for _, p := range todo {
+		fmt.Fprintf(a.Stdout, "%s/%s:\n", p.State, p.City)
+		candidates, err := fetcher.Fetch(ctx, file.Year, p.State, p.City)
+		if err != nil {
+			return err
+		}
+		kept, notes := holidays.Accept(file.Year, calendar.National(file.Year), candidates)
+		a.printFetched(kept, notes)
+		file = file.WithLocation(holidays.Location{State: p.State, City: p.City, Holidays: kept})
+		if err := holidays.Save(dir, file); err != nil {
+			return err
+		}
+	}
+	fmt.Fprintf(a.Stdout, "Wrote %s. Check every entry against its source before building a report.\n", holidays.Path(dir, file.Year))
+	return nil
+}
+
+func (a App) printFetched(kept []holidays.Holiday, notes []string) {
+	if len(kept) == 0 {
+		fmt.Fprintln(a.Stdout, "  no state or city holidays found")
+	}
+	for _, h := range kept {
+		fmt.Fprintf(a.Stdout, "  %s %s (%s %s) %s\n", h.Date.Format(time.DateOnly), h.Name, h.Scope, h.Kind, h.Source)
+	}
+	for _, note := range notes {
+		fmt.Fprintf(a.Stdout, "  %s\n", note)
+	}
+}
+
+// loadForUpdate starts a new file when the year has none yet.
+func loadForUpdate(dir string, year int) (holidays.File, error) {
+	f, err := holidays.Load(dir, year)
+	if errors.Is(err, fs.ErrNotExist) {
+		return holidays.File{Year: year}, nil
+	}
+	return f, err
+}
+
+// placesToFetch lists each state and city workers live in once, in config
+// order, leaving out those the file already has unless force is set.
+func placesToFetch(workers []config.Worker, file holidays.File, force bool) []place {
+	var todo []place
+	for _, w := range workers {
+		p := place{State: w.State, City: w.City}
+		if !slices.Contains(todo, p) && (force || !file.Has(p.State, p.City)) {
+			todo = append(todo, p)
+		}
+	}
+	return todo
+}

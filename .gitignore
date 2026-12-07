@@ -4,6 +4,10 @@
 /time_off.yml
 /holidays/
 
+# Secrets, like OLLAMA_API_KEY. Never committed.
+.env
+.env.*
+
 # Built reports and the CLI binary.
 *.pdf
 /report

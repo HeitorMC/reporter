@@ -1,9 +1,10 @@
 // Package cli runs the report command. Every outside effect (clock, terminal,
-// editor, PDF writer) comes in through App, so tests drive the whole flow with
-// fakes.
+// editor, PDF writer, holiday fetcher) comes in through App, so tests drive the
+// whole flow with fakes.
 package cli
 
 import (
+	"context"
 	"errors"
 	"flag"
 	"fmt"
@@ -11,6 +12,7 @@ import (
 	"time"
 
 	"reporter/internal/config"
+	"reporter/internal/holidays"
 	"reporter/internal/report"
 )
 
@@ -30,23 +32,40 @@ type App struct {
 	WritePDF func(path string, r report.Report, cfg config.Config) error
 	// Open shows a written PDF to the author, for --open.
 	Open func(path string) error
+	// NewFetcher makes the holiday fetcher for a model. It fails when there's
+	// no API key, before any request is made.
+	NewFetcher func(model string, progress io.Writer) (holidays.Fetcher, error)
 }
+
+// usageError is a mistake on the command line, which exits with code 2.
+type usageError struct{ error }
 
 // Run runs the command with args (without the program name) and returns the
 // exit code: 0 when done, 1 when something failed, 2 for a usage mistake.
-func (a App) Run(args []string) int {
-	opts, err := parseArgs(args)
-	if errors.Is(err, flag.ErrHelp) {
-		fmt.Fprint(a.Stdout, usage)
-		return 0
-	}
-	if err != nil {
+func (a App) Run(ctx context.Context, args []string) int {
+	err := a.dispatch(ctx, args)
+	if _, isUsage := errors.AsType[usageError](err); isUsage {
 		fmt.Fprintf(a.Stderr, "report: %v\nRun report -h for help.\n", err)
 		return 2
 	}
-	if err := a.runReport(opts); err != nil {
+	if err != nil {
 		fmt.Fprintf(a.Stderr, "report: %v\n", err)
 		return 1
 	}
 	return 0
+}
+
+func (a App) dispatch(ctx context.Context, args []string) error {
+	if len(args) > 0 && args[0] == "holidays" {
+		return a.runHolidays(ctx, args[1:])
+	}
+	opts, err := parseArgs(args)
+	if errors.Is(err, flag.ErrHelp) {
+		fmt.Fprint(a.Stdout, usage)
+		return nil
+	}
+	if err != nil {
+		return usageError{err}
+	}
+	return a.runReport(opts)
 }

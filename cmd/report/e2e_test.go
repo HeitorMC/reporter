@@ -6,12 +6,18 @@ package main
 
 import (
 	"bytes"
+	"encoding/json/v2"
 	"errors"
 	"fmt"
+	"io"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
+	"sync/atomic"
 	"testing"
 )
 
@@ -124,6 +130,104 @@ func TestE2EBadMonthIsAUsageError(t *testing.T) {
 	want := "report: month \"2026-13\" is not YYYY-MM, like 2026-09\nRun report -h for help.\n"
 	if got.code != 2 || got.stderr != want {
 		t.Errorf("exit %d, stderr %q, want %q", got.code, got.stderr, want)
+	}
+}
+
+// fakeOllama plays a whole fetch per place: a search, a page read, then the
+// JSON answer. São Paulo gets one state holiday; every other place gets none.
+type fakeOllama struct {
+	requests atomic.Int32
+	auth     atomic.Value
+}
+
+func (f *fakeOllama) start(t *testing.T) string {
+	t.Helper()
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		f.requests.Add(1)
+		f.auth.Store(r.Header.Get("Authorization"))
+		switch r.URL.Path {
+		case "/api/web_search":
+			io.WriteString(w, `{"results":[{"title":"Feriados","url":"https://example.com/lei","content":"..."}]}`)
+		case "/api/web_fetch":
+			io.WriteString(w, `{"title":"Lei","content":"Art. 1º ...","links":[]}`)
+		case "/api/chat":
+			f.chat(w, r)
+		}
+	}))
+	t.Cleanup(server.Close)
+	return server.URL
+}
+
+func (f *fakeOllama) chat(w http.ResponseWriter, r *http.Request) {
+	body, _ := io.ReadAll(r.Body)
+	call := func(name, args string) {
+		fmt.Fprintf(w, `{"message":{"role":"assistant","content":"","tool_calls":[{"function":{"name":%q,"arguments":%s}}]}}`, name, args)
+	}
+	answer := func(content string) {
+		quoted, _ := json.Marshal(content)
+		fmt.Fprintf(w, `{"message":{"role":"assistant","content":%s}}`, quoted)
+	}
+	switch {
+	case bytes.Contains(body, []byte(`"format":`)) && bytes.Contains(body, []byte("City: São Paulo.")):
+		answer(`{"holidays":[{"date":"2026-07-09","name":"Revolução Constitucionalista","scope":"state","kind":"holiday","source_url":"https://example.com/lei"}]}`)
+	case bytes.Contains(body, []byte(`"format":`)):
+		answer(`{"holidays":[]}`)
+	case !bytes.Contains(body, []byte(`"tool_name":"web_search"`)):
+		call("web_search", `{"query":"feriados"}`)
+	case !bytes.Contains(body, []byte(`"tool_name":"web_fetch"`)):
+		call("web_fetch", `{"url":"https://example.com/lei"}`)
+	default:
+		answer("I have read the law.")
+	}
+}
+
+// ollamaEnv is the environment without any real Ollama settings, plus extra.
+func ollamaEnv(extra ...string) []string {
+	env := slices.DeleteFunc(os.Environ(), func(kv string) bool {
+		return strings.HasPrefix(kv, "OLLAMA_API_KEY=") || strings.HasPrefix(kv, "REPORT_OLLAMA_URL=")
+	})
+	return append(env, extra...)
+}
+
+func TestE2EHolidaysFetchFeedsTheReport(t *testing.T) {
+	dir := workspace(t)
+	fake := &fakeOllama{}
+	cmd := exec.Command(binary, "holidays", "fetch", "2026")
+	cmd.Env = ollamaEnv("OLLAMA_API_KEY=test-key", "REPORT_OLLAMA_URL="+fake.start(t))
+	got := run(t, cmd, dir, "")
+	if got.code != 0 || !strings.Contains(got.stdout, "  searching: feriados\n  reading: https://example.com/lei\n") {
+		t.Fatalf("exit %d, stderr %q, stdout:\n%s", got.code, got.stderr, got.stdout)
+	}
+	saved := readFile(t, filepath.Join(dir, "holidays", "2026.yml"))
+	if !strings.Contains(saved, "Revolução Constitucionalista") || !strings.Contains(saved, "Nossa Senhora da Graça") {
+		t.Errorf("holidays/2026.yml =\n%s\nwant the fetched and the existing holidays", saved)
+	}
+	july := runReport(t, dir, "", "2026-07", "--dry-run")
+	if !strings.Contains(july.stdout, "│ Ana Souza    │          22 │          176 │") ||
+		!strings.Contains(july.stdout, "│ Ana Souza │ Revolução Constitucionalista (09/jul) │") {
+		t.Errorf("July report doesn't count the fetched holiday for Ana (SP):\n%s", july.stdout)
+	}
+}
+
+func TestE2EHolidaysFetchReadsTheKeyFromDotEnv(t *testing.T) {
+	dir := workspace(t)
+	fake := &fakeOllama{}
+	writeFile(t, filepath.Join(dir, ".env"), "OLLAMA_API_KEY=key-from-dotenv\nREPORT_OLLAMA_URL="+fake.start(t)+"\n")
+	cmd := exec.Command(binary, "holidays", "fetch", "2026")
+	cmd.Env = ollamaEnv()
+	if got := run(t, cmd, dir, ""); got.code != 0 || fake.auth.Load() != "Bearer key-from-dotenv" {
+		t.Errorf("exit %d, stderr %q, Authorization %v", got.code, got.stderr, fake.auth.Load())
+	}
+}
+
+func TestE2EHolidaysFetchWithoutAKeySendsNothing(t *testing.T) {
+	dir := workspace(t)
+	fake := &fakeOllama{}
+	cmd := exec.Command(binary, "holidays", "fetch", "2026")
+	cmd.Env = ollamaEnv("REPORT_OLLAMA_URL=" + fake.start(t))
+	got := run(t, cmd, dir, "")
+	if got.code != 1 || !strings.Contains(got.stderr, "OLLAMA_API_KEY is not set") || fake.requests.Load() != 0 {
+		t.Errorf("exit %d, stderr %q, %d requests", got.code, got.stderr, fake.requests.Load())
 	}
 }
 

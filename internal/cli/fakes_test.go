@@ -1,6 +1,9 @@
 package cli
 
 import (
+	"context"
+	"errors"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -8,6 +11,7 @@ import (
 	"time"
 
 	"reporter/internal/config"
+	"reporter/internal/holidays"
 	"reporter/internal/report"
 )
 
@@ -64,12 +68,31 @@ func (o *recordingOpener) open(path string) error {
 	return nil
 }
 
+// scriptedFetcher returns canned candidates per "STATE/City" and records the
+// places it was asked about. failOn makes one place fail.
+type scriptedFetcher struct {
+	byPlace map[string][]holidays.Candidate
+	asked   []string
+	failOn  string
+	model   string
+}
+
+func (f *scriptedFetcher) Fetch(_ context.Context, _ int, state, city string) ([]holidays.Candidate, error) {
+	key := state + "/" + city
+	f.asked = append(f.asked, key)
+	if key == f.failOn {
+		return nil, errors.New("the model didn't answer")
+	}
+	return f.byPlace[key], nil
+}
+
 func fixedClock(t time.Time) func() time.Time {
 	return func() time.Time { return t }
 }
 
 // testRun holds an App wired to fakes, running in a copy of testdata.
 type testRun struct {
+	t        *testing.T
 	app      App
 	dir      string
 	stdout   *strings.Builder
@@ -78,22 +101,28 @@ type testRun struct {
 	editor   *recordingEditor
 	pdf      *recordingPDFWriter
 	opener   *recordingOpener
+	fetcher  *scriptedFetcher
 }
 
 func newTestRun(t *testing.T, interactive bool, answers ...string) *testRun {
 	t.Helper()
-	r := &testRun{dir: copyTestdata(t), stdout: &strings.Builder{}, stderr: &strings.Builder{},
-		prompter: &scriptedPrompter{answers: answers}, editor: &recordingEditor{}, pdf: &recordingPDFWriter{}, opener: &recordingOpener{}}
+	r := &testRun{t: t, dir: copyTestdata(t), stdout: &strings.Builder{}, stderr: &strings.Builder{},
+		prompter: &scriptedPrompter{answers: answers}, editor: &recordingEditor{}, pdf: &recordingPDFWriter{}, opener: &recordingOpener{}, fetcher: &scriptedFetcher{}}
 	r.app = App{Stdout: r.stdout, Stderr: r.stderr, Now: fixedClock(time.Date(2026, time.September, 30, 12, 0, 0, 0, time.UTC)),
-		Prompter: r.prompter, Interactive: interactive, Edit: r.editor.edit, WritePDF: r.pdf.write, Open: r.opener.open}
+		Prompter: r.prompter, Interactive: interactive, Edit: r.editor.edit, WritePDF: r.pdf.write, Open: r.opener.open, NewFetcher: r.newFetcher}
 	return r
+}
+
+func (r *testRun) newFetcher(model string, _ io.Writer) (holidays.Fetcher, error) {
+	r.fetcher.model = model
+	return r.fetcher, nil
 }
 
 // run runs the app with paths pointing into the copied testdata.
 func (r *testRun) run(args ...string) int {
 	paths := []string{"--config", r.path("config.yml"), "--time-off", r.path("time_off.yml"),
 		"--holidays-dir", r.path("holidays"), "--out", r.dir}
-	return r.app.Run(append(args, paths...))
+	return r.app.Run(r.t.Context(), append(args, paths...))
 }
 
 func (r *testRun) path(name string) string {

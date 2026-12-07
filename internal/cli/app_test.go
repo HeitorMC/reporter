@@ -170,10 +170,10 @@ func TestInputEndingStopsTheRun(t *testing.T) {
 
 func TestHelpAndUsageErrors(t *testing.T) {
 	r := newTestRun(t, false)
-	if code := r.app.Run([]string{"-h"}); code != 0 || !strings.HasPrefix(r.stdout.String(), "Usage: report") {
+	if code := r.app.Run(t.Context(), []string{"-h"}); code != 0 || !strings.HasPrefix(r.stdout.String(), "Usage: report") {
 		t.Errorf("-h: exit %d, stdout %q", code, r.stdout)
 	}
-	if code := r.app.Run([]string{"--nope"}); code != 2 || !strings.Contains(r.stderr.String(), "Run report -h for help.") {
+	if code := r.app.Run(t.Context(), []string{"--nope"}); code != 2 || !strings.Contains(r.stderr.String(), "Run report -h for help.") {
 		t.Errorf("--nope: exit %d, stderr %q", code, r.stderr)
 	}
 }

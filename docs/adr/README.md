@@ -54,3 +54,6 @@ Regenerate this table from the files rather than editing it by hand:
 | 2026-11-29 | [Draw the PDF with go-pdf/fpdf](./202611292324-draw-the-pdf-with-go-pdf-fpdf.md) | Accepted |
 | 2026-12-01 | [Keep worker data out of git](./202612011500-keep-worker-data-out-of-git.md) | Accepted |
 | 2026-12-01 | [Ask about each ponto facultativo](./202612011501-ask-about-each-ponto-facultativo.md) | Accepted |
+| 2026-12-06 | [Research with tools, then answer in forced JSON](./202612061439-research-with-tools-then-answer-in-forced-json.md) | Accepted |
+| 2026-12-06 | [Use glm-5.4 as the default holiday model](./202612061440-use-glm-5-4-as-the-default-holiday-model.md) | Accepted |
+| 2026-12-06 | [Fetch only holidays set by law](./202612061441-fetch-only-holidays-set-by-law.md) | Accepted |

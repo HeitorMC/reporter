@@ -49,14 +49,14 @@ Which weekdays are holidays, and for whom.
 ## local-holidays
 
 **One line:** state and city holidays for the places workers live, fetched once a year and reviewed.
-**Language:** state holiday, city holiday, source URL, fetch, review.
-**Owns:** `holidays/<year>.yml`. Every entry has a date, name, scope, kind and source URL. Dates fall in the file's year, nothing repeats, and national dates match `national-holidays`.
-**Contracts:** `report holidays fetch <year>`; Ollama Cloud `/api/chat`, `/api/web_search`, `/api/web_fetch` with `OLLAMA_API_KEY`.
+**Language:** state holiday, city holiday (both set by law), source URL, fetch, review.
+**Owns:** `holidays/<year>.yml`. Every entry has a date, name, scope, kind and source URL. Dates fall in the file's year and nothing repeats. Only holidays set by law are fetched: decree pontos facultativos and entries on national holidays are dropped with a note; a city holiday on a national ponto facultativo date (Curitiba's Corpus Christi) is kept.
+**Contracts:** `report holidays fetch [YYYY] [--force] [--model]`; Ollama Cloud `/api/chat`, `/api/web_search`, `/api/web_fetch` with `OLLAMA_API_KEY` from the environment or a gitignored `.env`; `REPORT_OLLAMA_URL` overrides the base URL.
 **Who acts:** the report author, once a year and when a worker in a new city joins. The author reviews the file before the report uses it.
-**Is not:** called during a monthly report (`monthly-report` reads the committed file). Not national holidays (`national-holidays`).
-**Lives in:** `internal/holidays/`, `holidays/` (gitignored), `holidays.example.yml`.
-**Decisions:** 202611292322-fetch-local-holidays-once-a-year-into-a-reviewed-file (offline reports) · 202611292323-use-ollama-cloud-for-the-holiday-fetch (provider, tool loop) · 202612011500-keep-worker-data-out-of-git (the file isn't committed).
-**State:** partial: loading and validating the file is built; the fetch is planned. No `OLLAMA_API_KEY` in the environment yet.
+**Is not:** called during a monthly report (`monthly-report` reads the reviewed file). Not national holidays (`national-holidays`). Not decree days off; one the team takes goes in `time-off`.
+**Lives in:** `internal/holidays/` (file, checks, research and answer steps), `internal/ollama/` (HTTP client), `internal/cli/fetch.go`, `holidays/` (gitignored), `holidays.example.yml`.
+**Decisions:** 202611292322-fetch-local-holidays-once-a-year-into-a-reviewed-file (offline reports) · 202611292323-use-ollama-cloud-for-the-holiday-fetch (provider) · 202612061439-research-with-tools-then-answer-in-forced-json (two steps) · 202612061440-use-glm-5-4-as-the-default-holiday-model (default model) · 202612061441-fetch-only-holidays-set-by-law (no decree days) · 202612011500-keep-worker-data-out-of-git (the file isn't committed).
+**State:** built. The fetch saves after each place; entries that fail the checks are dropped with a note. Live runs with `gpt-oss:120b` led to the two-step design. A live run with `glm-5.4` on 2026-12-06 returned Curitiba's two city holidays by law (04/jun, 08/sep) in 59 seconds.
 
 # Reporting
 

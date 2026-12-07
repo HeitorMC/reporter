@@ -81,11 +81,5 @@ func plainScalar(value string) *yaml.Node {
 }
 
 func writeDocument(path string, doc *yaml.Node) error {
-	var buf bytes.Buffer
-	enc := yaml.NewEncoder(&buf)
-	enc.SetIndent(2)
-	if err := enc.Encode(doc); err != nil {
-		return fmt.Errorf("%s: %w", path, err)
-	}
-	return os.WriteFile(path, buf.Bytes(), 0o644)
+	return encodeFile(path, &bytes.Buffer{}, doc)
 }

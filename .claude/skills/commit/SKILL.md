@@ -16,6 +16,7 @@ Run `make check`. Run `make e2e` too when the change touches Go code. Stop on an
 Run `git status --short` and decide, file by file, what belongs to this change.
 
 - Stage by path: `git add <path> ...`. Never `git add -A` or `git add .`.
+- Never stage `.env` or any `.env.*` file, even when asked to commit everything. If one shows up in `git status`, stop and tell the user.
 - Never stage `.plans/`, the gitignored data files (`config.yml`, `time_off.yml`, `holidays/`), PDFs or the `report` binary.
 - Leave unrelated untracked or modified files alone, and list them for the user.
 - Show `git diff --cached --stat` and read the staged diff once before writing the message.
