@@ -114,6 +114,47 @@ func TestFetchWithoutTraceWritesNone(t *testing.T) {
 	}
 }
 
+func TestFetchDoesNotSaveAPlaceWhoseEntriesWereAllDropped(t *testing.T) {
+	// Regression: saving it recorded "no holidays", and the next fetch skipped
+	// the place for good. A live glm-5.4 answer with no names did this.
+	r := newTestRun(t, false)
+	noName := holidays.Candidate{Date: "2026-07-09", Scope: "state", Kind: "holiday", SourceURL: "https://example.com/lei"}
+	r.fetcher.byPlace = map[string][]holidays.Candidate{"SP/São Paulo": {noName}}
+	if code := r.fetch("2026"); code != 0 {
+		t.Fatalf("exit %d, stderr %q", code, r.stderr)
+	}
+	if !strings.Contains(r.stdout.String(), "nothing usable came back, so SP/São Paulo isn't saved; the next fetch tries it again") {
+		t.Errorf("stdout doesn't explain the skip:\n%s", r.stdout)
+	}
+	if loadHolidays(t, r, 2026).Has("SP", "São Paulo") {
+		t.Error("SP/São Paulo was saved with no holidays")
+	}
+	r.fetcher.asked = nil
+	r.fetch("2026")
+	if !slices.Equal(r.fetcher.asked, []string{"SP/São Paulo"}) {
+		t.Errorf("second fetch asked %q, want São Paulo again", r.fetcher.asked)
+	}
+}
+
+func TestFetchSavesAPlaceThatHasNoHolidays(t *testing.T) {
+	r := newTestRun(t, false)
+	if code := r.fetch("2026"); code != 0 {
+		t.Fatalf("exit %d, stderr %q", code, r.stderr)
+	}
+	if !loadHolidays(t, r, 2026).Has("SP", "São Paulo") {
+		t.Error("an empty answer with nothing dropped means no holidays, and must be saved")
+	}
+}
+
+func TestFetchSaysWhenNothingWasSaved(t *testing.T) {
+	r := newTestRun(t, false)
+	noName := holidays.Candidate{Date: "2026-07-09", Scope: "state", Kind: "holiday", SourceURL: "https://example.com/lei"}
+	r.fetcher.byPlace = map[string][]holidays.Candidate{"PR/Curitiba": {noName}, "SP/São Paulo": {noName}, "SC/Florianópolis": {noName}}
+	if code := r.fetch("2026"); code != 0 || !strings.HasSuffix(r.stdout.String(), "Nothing saved.\n") {
+		t.Errorf("exit %d, stdout:\n%s", code, r.stdout)
+	}
+}
+
 func TestFetchKeepsWhatItFetchedBeforeAFailure(t *testing.T) {
 	r := newTestRun(t, false)
 	r.fetcher.failOn = "SP/São Paulo"

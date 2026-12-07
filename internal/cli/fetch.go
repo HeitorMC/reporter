@@ -121,20 +121,35 @@ func (a App) fetchHolidays(ctx context.Context, o fetchOptions) error {
 }
 
 // fetchPlaces saves after every place, so a failure or Ctrl-C keeps the
-// places already fetched.
+// places already fetched. A place whose entries were all dropped isn't saved:
+// saving it would record "no holidays" and the next fetch would skip it.
 func (a App) fetchPlaces(ctx context.Context, fetcher holidays.Fetcher, file holidays.File, todo []place, o fetchOptions) error {
+	saved := 0
 	for _, p := range todo {
 		result, err := a.fetchPlace(ctx, fetcher, file.Year, p, o)
 		if err != nil {
 			return err
 		}
+		if len(result.Kept) == 0 && len(result.Dropped) > 0 {
+			fmt.Fprintf(a.Stdout, "  nothing usable came back, so %s/%s isn't saved; the next fetch tries it again\n", p.State, p.City)
+			continue
+		}
 		file = file.WithLocation(holidays.Location{State: p.State, City: p.City, Holidays: result.Kept})
 		if err := holidays.Save(o.holidaysDir, file); err != nil {
 			return err
 		}
+		saved++
 	}
-	fmt.Fprintf(a.Stdout, "Wrote %s. Check every entry against its source before building a report.\n", holidays.Path(o.holidaysDir, file.Year))
+	a.printSaved(saved, holidays.Path(o.holidaysDir, file.Year))
 	return nil
+}
+
+func (a App) printSaved(saved int, path string) {
+	if saved == 0 {
+		fmt.Fprintln(a.Stdout, "Nothing saved.")
+		return
+	}
+	fmt.Fprintf(a.Stdout, "Wrote %s. Check every entry against its source before building a report.\n", path)
 }
 
 func (a App) fetchPlace(ctx context.Context, fetcher holidays.Fetcher, year int, p place, o fetchOptions) (holidays.Result, error) {
