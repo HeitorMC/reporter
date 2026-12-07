@@ -105,6 +105,82 @@ func TestRowGrowsWithItsLines(t *testing.T) {
 	}
 }
 
+const longName = "Emancipação Política do Município de Florianópolis (23/mar)"
+
+func TestWrapKeepsLongTextInsideItsColumn(t *testing.T) {
+	p := newPage(EmbeddedFonts())
+	description := offColumns[1]
+	lines := p.wrap(description, longName)
+	if len(lines) < 2 {
+		t.Fatalf("wrap = %q, want the long name on two or more lines", lines)
+	}
+	for _, line := range lines {
+		if w := p.doc.GetStringWidth(line); w > description.width-2*cellPadX {
+			t.Errorf("line %q is %.1fpt wide, more than the %.1fpt inside the column", line, w, description.width-2*cellPadX)
+		}
+	}
+	if got := strings.Join(lines, " "); got != longName {
+		t.Errorf("wrapped text = %q, want every word kept", got)
+	}
+}
+
+func TestWrapLeavesShortAndEmptyCellsOnOneLine(t *testing.T) {
+	p := newPage(EmbeddedFonts())
+	for _, cell := range []string{"", "PTO (04/sep)"} {
+		if got := p.wrap(offColumns[1], cell); len(got) != 1 || got[0] != cell {
+			t.Errorf("wrap(%q) = %q", cell, got)
+		}
+	}
+}
+
+func TestRowGrowsWithWrappedLines(t *testing.T) {
+	p := newPage(EmbeddedFonts())
+	lines := len(p.wrap(offColumns[1], longName))
+	bottom := p.row(100, offColumns, []string{"Diego Rocha", longName, "1", "8"})
+	if want := 100 + rowHeight + float64(lines-1)*lineHeight; bottom != want {
+		t.Errorf("bottom = %.2f, want %.2f for %d lines", bottom, want, lines)
+	}
+}
+
+func TestLongDescriptionStaysOutOfTheNumberColumns(t *testing.T) {
+	if _, err := exec.LookPath("pdftotext"); err != nil {
+		t.Skip("pdftotext (poppler-utils) is not installed")
+	}
+	r := september
+	r.Off = []report.OffRow{{Name: "Diego Rocha", Reasons: []string{longName}, Days: 1, Hours: 8}}
+	path := filepath.Join(t.TempDir(), "march.pdf")
+	if err := Write(path, r, "Acme Software - Globex LLC", EmbeddedFonts()); err != nil {
+		t.Fatal(err)
+	}
+	out, err := exec.Command("pdftotext", "-bbox", path, "-").Output()
+	if err != nil {
+		t.Fatal(err)
+	}
+	daysColumn := left + offColumns[0].width + offColumns[1].width
+	for _, word := range []string{"Florianópolis", "(23/mar)"} {
+		if xMax := wordRight(t, string(out), word); xMax > daysColumn {
+			t.Errorf("%q ends at %.1fpt, inside the Days column (from %.1fpt)", word, xMax, daysColumn)
+		}
+	}
+}
+
+// wordRight returns the right edge of word in pdftotext -bbox output.
+func wordRight(t *testing.T, bbox, word string) float64 {
+	t.Helper()
+	for line := range strings.SplitSeq(bbox, "\n") {
+		if !strings.Contains(line, ">"+word+"<") {
+			continue
+		}
+		var xMin, yMin, xMax float64
+		if _, err := fmt.Sscanf(line[strings.Index(line, "xMin"):], `xMin="%f" yMin="%f" xMax="%f"`, &xMin, &yMin, &xMax); err != nil {
+			t.Fatalf("reading %q: %v", line, err)
+		}
+		return xMax
+	}
+	t.Fatalf("%q not found in the PDF", word)
+	return 0
+}
+
 func TestHeaderIsLeftAligned(t *testing.T) {
 	for _, col := range leftAligned(workedColumns) {
 		if col.right {

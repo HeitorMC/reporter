@@ -115,22 +115,40 @@ func leftAligned(columns []column) []column {
 // row draws one table row, as tall as its cell with the most lines, and
 // returns its bottom edge.
 func (p page) row(top float64, columns []column, cells []string) float64 {
+	wrapped := make([][]string, len(columns))
 	lines := 1
-	for _, cell := range cells {
-		lines = max(lines, strings.Count(cell, "\n")+1)
+	for i, col := range columns {
+		wrapped[i] = p.wrap(col, cells[i])
+		lines = max(lines, len(wrapped[i]))
 	}
 	height := rowHeight + float64(lines-1)*lineHeight
 	x := left
 	for i, col := range columns {
 		p.doc.Rect(x, top, col.width, height, "D")
-		p.cell(x, top, col, cells[i])
+		p.cell(x, top, col, wrapped[i])
 		x += col.width
 	}
 	return top + height
 }
 
-func (p page) cell(x, top float64, col column, cell string) {
-	for i, line := range strings.Split(cell, "\n") {
+// wrap splits a cell into the lines it prints: one per "\n", each broken at
+// spaces to fit inside the column's padding, so long holiday names never run
+// into the next column.
+func (p page) wrap(col column, cell string) []string {
+	p.doc.SetFont(p.family, "", textSize)
+	var lines []string
+	for line := range strings.SplitSeq(cell, "\n") {
+		split := p.doc.SplitText(line, col.width-2*cellPadX)
+		if len(split) == 0 {
+			split = []string{""}
+		}
+		lines = append(lines, split...)
+	}
+	return lines
+}
+
+func (p page) cell(x, top float64, col column, lines []string) {
+	for i, line := range lines {
 		lineX := x + cellPadX
 		if col.right {
 			p.doc.SetFont(p.family, "", textSize)
