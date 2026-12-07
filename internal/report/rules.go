@@ -10,10 +10,9 @@ import (
 	"reporter/internal/holidays"
 )
 
-// dayOffRules answers "is this weekday off for this worker, and why?". When a
-// day has several reasons, the first one wins: national holiday, local
-// holiday, ponto facultativo taken off, then time off. That way a holiday
-// that falls on PTO counts once, under the holiday's name.
+// dayOffRules answers "is this weekday off for this worker, and why?". Time
+// off wins over a holiday on the same day: the period covers the holiday and
+// the day counts once (202612071255-list-time-off-as-one-line-per-period).
 type dayOffRules struct {
 	national map[string]calendar.Day
 	local    holidays.File
@@ -28,18 +27,15 @@ func newDayOffRules(national []calendar.Day, local holidays.File, timeOff config
 	return dayOffRules{national: byDate, local: local, timeOff: timeOff}
 }
 
-// reason returns the label for the day off, like "PTO (04/sep)", and false
-// when the worker works that day.
-func (r dayOffRules) reason(w config.Worker, day time.Time) (string, bool) {
-	if name, ok := r.holidayName(w, day); ok {
-		return label(name, day), true
-	}
-	for _, e := range r.timeOff.Entries {
+// timeOffEntry returns the index of the first time off entry of w that covers
+// day, and false when there is none.
+func (r dayOffRules) timeOffEntry(w config.Worker, day time.Time) (int, bool) {
+	for i, e := range r.timeOff.Entries {
 		if e.Worker == w.Name && e.Covers(day) {
-			return label(e.Label, day), true
+			return i, true
 		}
 	}
-	return "", false
+	return 0, false
 }
 
 // holidayName returns the national or local holiday, or the ponto facultativo
@@ -68,7 +64,20 @@ func (r dayOffRules) isOff(kind calendar.Kind, day time.Time) bool {
 
 // label formats a day off the way the report prints it: "Name (07/sep)".
 func label(name string, day time.Time) string {
-	return fmt.Sprintf("%s (%02d/%s)", name, day.Day(), strings.ToLower(day.Format("Jan")))
+	return fmt.Sprintf("%s (%s)", name, dayMonth(day))
+}
+
+// periodLabel formats time off: "Vacation (01/dec to 18/dec)", or like label
+// when the period is one day.
+func periodLabel(name string, from, to time.Time) string {
+	if from.Equal(to) {
+		return label(name, from)
+	}
+	return fmt.Sprintf("%s (%s to %s)", name, dayMonth(from), dayMonth(to))
+}
+
+func dayMonth(day time.Time) string {
+	return fmt.Sprintf("%02d/%s", day.Day(), strings.ToLower(day.Format("Jan")))
 }
 
 func dateKey(t time.Time) string {

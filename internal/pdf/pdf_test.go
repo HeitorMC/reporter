@@ -2,6 +2,9 @@ package pdf
 
 import (
 	"bytes"
+	"errors"
+	"fmt"
+	"io/fs"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -58,6 +61,23 @@ func TestEmbeddedFontIsNamedInThePDF(t *testing.T) {
 	}
 	if !strings.Contains(string(out), "utf8liberationsans") || !strings.Contains(string(out), "utf8liberationsansB") {
 		t.Errorf("pdffonts =\n%s\nwant the regular and bold Liberation Sans", out)
+	}
+}
+
+func TestWriteRefusesAReportTallerThanThePage(t *testing.T) {
+	long := report.Report{Month: calendar.Date(2026, time.December, 1)}
+	for i := range 30 {
+		name := fmt.Sprintf("Worker %02d", i+1)
+		long.Worked = append(long.Worked, report.WorkedRow{Name: name, Days: 22, Hours: 176})
+		long.Off = append(long.Off, report.OffRow{Name: name, Reasons: []string{"Natal (25/dec)"}, Days: 1, Hours: 8})
+	}
+	path := filepath.Join(t.TempDir(), "long.pdf")
+	err := Write(path, long, "Acme Software - Globex LLC", EmbeddedFonts())
+	if err == nil || !strings.HasPrefix(err.Error(), "the report is too long for one A4 page: it ends at ") {
+		t.Fatalf("error = %v", err)
+	}
+	if _, statErr := os.Stat(path); !errors.Is(statErr, fs.ErrNotExist) {
+		t.Errorf("a PDF was written anyway: %v", statErr)
 	}
 }
 

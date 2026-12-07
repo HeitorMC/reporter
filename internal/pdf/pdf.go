@@ -19,9 +19,11 @@ const (
 	textSize    = 10.0
 	headingSize = 15.0
 
-	left     = 72.0
-	titleTop = 72.39
-	monthTop = 88.20
+	left = 72.0
+	// pageBottom is A4's height minus the same 72pt margin as the top.
+	pageBottom = 841.89 - 72
+	titleTop   = 72.39
+	monthTop   = 88.20
 
 	// Gaps from the top of a heading to the top of its table, and from the
 	// bottom of the first table to the top of the second heading.
@@ -55,7 +57,12 @@ func Write(path string, r report.Report, title string, fonts Fonts) error {
 	p := newPage(fonts)
 	p.header(title, r.Month.Format("January 2006"))
 	bottom := p.section(firstHeadingTop, "Hours Worked Report", workedColumns, workedRows(r.Worked))
-	p.section(bottom+tableToHeading, "Hours Off Report", offColumns, offRows(r.Off))
+	bottom = p.section(bottom+tableToHeading, "Hours Off Report", offColumns, offRows(r.Off))
+	// Rows past the page's edge would be cut without a sign
+	// (202612071255-list-time-off-as-one-line-per-period).
+	if bottom > pageBottom {
+		return fmt.Errorf("the report is too long for one A4 page: it ends at %.0fpt, past the bottom margin at %.0fpt", bottom, pageBottom)
+	}
 	if err := p.doc.OutputFileAndClose(path); err != nil {
 		return fmt.Errorf("writing %s: %w", path, err)
 	}

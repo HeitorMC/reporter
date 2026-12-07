@@ -42,8 +42,10 @@ type WorkedRow struct {
 	Hours int
 }
 
-// OffRow is one line of the Hours Off table. Reasons has one label per day
-// off, in date order, like "Dia da Independência (07/sep)".
+// OffRow is one line of the Hours Off table. Reasons are in date order: one
+// per holiday, like "Dia da Independência (07/sep)", and one per time off
+// period, like "Vacation (01/dec to 18/dec)". Days counts every weekday off,
+// so it can be larger than the number of reasons.
 type OffRow struct {
 	Name    string
 	Reasons []string
@@ -69,24 +71,23 @@ func Build(in Input) (Report, error) {
 }
 
 func (r *Report) addWorker(w config.Worker, in Input, rules dayOffRules) {
-	worked, reasons, active := 0, []string{}, false
+	off, worked, active := newOffTally(), 0, false
 	for day := range weekdays(in.Month) {
 		if !w.Active(day) {
 			continue
 		}
 		active = true
-		if reason, off := rules.reason(w, day); off {
-			reasons = append(reasons, reason)
-			continue
+		if !off.add(rules, w, day) {
+			worked++
 		}
-		worked++
 	}
 	if !active {
 		return
 	}
 	r.Worked = append(r.Worked, WorkedRow{Name: w.Name, Days: worked, Hours: worked * in.HoursPerDay})
-	if len(reasons) > 0 {
-		r.Off = append(r.Off, OffRow{Name: w.Name, Reasons: reasons, Days: len(reasons), Hours: len(reasons) * in.HoursPerDay})
+	if off.days > 0 {
+		reasons := off.reasons(in.TimeOff.Entries, in.Month, w)
+		r.Off = append(r.Off, OffRow{Name: w.Name, Reasons: reasons, Days: off.days, Hours: off.days * in.HoursPerDay})
 	}
 }
 
