@@ -3,8 +3,6 @@ package holidays
 import (
 	"context"
 	"encoding/json/jsontext"
-	"encoding/json/v2"
-	"errors"
 	"fmt"
 	"io"
 	"strings"
@@ -14,7 +12,7 @@ import (
 
 // Fetcher finds the state and city holidays of one place in one year.
 type Fetcher interface {
-	Fetch(ctx context.Context, year int, state, city string) ([]Candidate, error)
+	Fetch(ctx context.Context, year int, state, city string) (Answer, error)
 }
 
 // ollamaAPI is the part of ollama.Client the agent uses.
@@ -49,22 +47,24 @@ func NewOllamaAgent(api ollamaAPI, model string, progress io.Writer) OllamaAgent
 	return OllamaAgent{api: api, model: model, progress: progress}
 }
 
-// Fetch researches one place and returns the model's answer, unchecked.
-func (a OllamaAgent) Fetch(ctx context.Context, year int, state, city string) ([]Candidate, error) {
-	s := &agentSession{agent: a, messages: firstMessages(year, state, city)}
+// Fetch researches one place and returns the model's answer, normalized but
+// not yet checked.
+func (a OllamaAgent) Fetch(ctx context.Context, year int, state, city string) (Answer, error) {
+	s := &agentSession{agent: a, year: year, messages: firstMessages(year, state, city)}
 	if err := s.research(ctx); err != nil {
-		return nil, fmt.Errorf("%s/%s: %w", state, city, err)
+		return Answer{}, fmt.Errorf("%s/%s: %w", state, city, err)
 	}
-	candidates, err := s.answer(ctx)
+	answer, err := s.answer(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("%s/%s: %w", state, city, err)
+		return Answer{}, fmt.Errorf("%s/%s: %w", state, city, err)
 	}
-	return candidates, nil
+	return answer, nil
 }
 
 // agentSession is one place's conversation and how much of the budget it used.
 type agentSession struct {
 	agent    OllamaAgent
+	year     int
 	messages []ollama.Message
 	searches int
 	fetches  int
@@ -89,43 +89,19 @@ func (s *agentSession) research(ctx context.Context) error {
 	return nil
 }
 
-// answer asks for the list with no tools, in the holidays schema.
-func (s *agentSession) answer(ctx context.Context) ([]Candidate, error) {
+// answer asks for the list with no tools, in the holidays schema, and
+// normalizes whatever shape comes back.
+func (s *agentSession) answer(ctx context.Context) (Answer, error) {
 	messages := append(s.messages, ollama.Message{Role: "user", Content: answerPrompt})
 	content, err := s.agent.api.ChatJSON(ctx, s.agent.model, messages, answerSchema)
 	if err != nil {
-		return nil, err
+		return Answer{}, err
 	}
-	candidates, err := parseAnswer(content)
+	answer, err := Normalize(content, s.year)
 	if err != nil {
-		return nil, fmt.Errorf("the answer is not the holidays JSON (%v): %.200q", err, content)
+		return Answer{}, fmt.Errorf("the answer is not the holidays JSON (%v): %.200q", err, content)
 	}
-	return candidates, nil
-}
-
-// parseAnswer reads {"holidays": [...]} or a bare [...], inside a Markdown
-// code fence or not. Ollama doesn't enforce format for every model: glm-5.4
-// answered with a fenced bare array in a live run. Accept checks every entry.
-func parseAnswer(content string) ([]Candidate, error) {
-	start := strings.IndexAny(content, "{[")
-	if start < 0 {
-		return nil, errors.New("no JSON object or array")
-	}
-	dec := jsontext.NewDecoder(strings.NewReader(content[start:]))
-	value, err := dec.ReadValue()
-	if err != nil {
-		return nil, err
-	}
-	if value.Kind() == '[' {
-		var candidates []Candidate
-		err := json.Unmarshal(value, &candidates)
-		return candidates, err
-	}
-	var wrapped struct {
-		Holidays []Candidate `json:"holidays"`
-	}
-	err = json.Unmarshal(value, &wrapped)
-	return wrapped.Holidays, err
+	return answer, nil
 }
 
 func (s *agentSession) reply(call ollama.ToolCall, content string) {

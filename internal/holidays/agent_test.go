@@ -104,8 +104,8 @@ func TestAgentResearchesThenAnswersInJSON(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := Candidate{Date: "2026-09-08", Name: "Nossa Senhora da Graça", Scope: "city", Kind: "holiday", SourceURL: "https://example.com/lei"}
-	if len(got) != 1 || got[0] != want {
-		t.Errorf("Fetch = %+v, want [%+v]", got, want)
+	if len(got.Entries) != 1 || got.Entries[0].Normalized != want || got.Content != graçaAnswer {
+		t.Errorf("Fetch = %+v, want one entry %+v and the content as sent", got, want)
 	}
 	if len(fake.chats) != 4 || len(fake.research()[0].Tools) != 2 {
 		t.Errorf("%d chats, first with %d tools; want 3 research chats with 2 tools, then the answer", len(fake.chats), len(fake.research()[0].Tools))
@@ -138,7 +138,7 @@ func TestAgentAnswersWhenResearchRunsOutOfRounds(t *testing.T) {
 	// out and never answered. The answer step comes after research either way.
 	fake := &scriptedOllama{answer: graçaAnswer, replies: []string{toolCall("web_search", `{"query":"feriados"}`)}}
 	got, err := NewOllamaAgent(fake.client(t), "m", io.Discard).Fetch(t.Context(), 2026, "RS", "Cidade Exemplo")
-	if err != nil || len(got) != 1 {
+	if err != nil || len(got.Entries) != 1 {
 		t.Fatalf("Fetch = %+v, %v", got, err)
 	}
 	if len(fake.research()) != maxResearchRounds || fake.searches != maxSearches {
@@ -155,25 +155,6 @@ func TestAgentRejectsAnAnswerThatIsNotJSON(t *testing.T) {
 	_, err := NewOllamaAgent(fake.client(t), "m", io.Discard).Fetch(t.Context(), 2026, "RS", "Cidade Exemplo")
 	if err == nil || !strings.HasPrefix(err.Error(), "RS/Cidade Exemplo: the answer is not the holidays JSON") {
 		t.Errorf("error = %v", err)
-	}
-}
-
-func TestParseAnswerTakesTheShapesModelsSend(t *testing.T) {
-	entry := `{"date":"2026-09-08","name":"Nossa Senhora da Luz","scope":"city","kind":"holiday","source_url":"https://example.com/lei"}`
-	tests := map[string]string{
-		"object":       `{"holidays":[` + entry + `]}`,
-		"bare array":   `[` + entry + `]`,
-		"fenced array": "```json\n[" + entry + "]\n```\n\nNotes on what I found: ...",
-		"text first":   "Here is the list:\n{\"holidays\":[" + entry + "]}",
-	}
-	for name, content := range tests {
-		got, err := parseAnswer(content)
-		if err != nil || len(got) != 1 || got[0].Name != "Nossa Senhora da Luz" {
-			t.Errorf("%s: parseAnswer = %+v, %v", name, got, err)
-		}
-	}
-	if _, err := parseAnswer("I found no holidays."); err == nil {
-		t.Error("parseAnswer accepted text with no JSON")
 	}
 }
 

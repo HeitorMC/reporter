@@ -77,13 +77,17 @@ type scriptedFetcher struct {
 	model   string
 }
 
-func (f *scriptedFetcher) Fetch(_ context.Context, _ int, state, city string) ([]holidays.Candidate, error) {
+func (f *scriptedFetcher) Fetch(_ context.Context, _ int, state, city string) (holidays.Answer, error) {
 	key := state + "/" + city
 	f.asked = append(f.asked, key)
 	if key == f.failOn {
-		return nil, errors.New("the model didn't answer")
+		return holidays.Answer{}, errors.New("the model didn't answer")
 	}
-	return f.byPlace[key], nil
+	var answer holidays.Answer
+	for _, c := range f.byPlace[key] {
+		answer.Entries = append(answer.Entries, holidays.Entry{Normalized: c})
+	}
+	return answer, nil
 }
 
 func fixedClock(t time.Time) func() time.Time {

@@ -10,37 +10,67 @@ import (
 	"reporter/internal/calendar"
 )
 
-func TestAcceptKeepsValidEntriesSortedAndExplainsTheRest(t *testing.T) {
-	ok := func(date, name string) Candidate {
-		return Candidate{Date: date, Name: name, Scope: "city", Kind: "holiday", SourceURL: "https://example.com/lei"}
-	}
-	candidates := []Candidate{
-		ok("2026-09-08", "Nossa Senhora \x1b[31mda Graça\x1b[0m"),
-		ok("2026-02-02", "Nossa Senhora dos Navegantes"),
-		ok("2026-09-07", "Independência"),
-		ok("2026-09-08", "Again"),
-		ok("2025-02-02", "Last year"),
-		{Date: "2026-03-01", Name: "No source", Scope: "city", Kind: "holiday", SourceURL: "a blog"},
-		{Date: "2026-12-21", Name: "Ponto facultativo", Scope: "state", Kind: "ponto_facultativo", SourceURL: "https://example.com/decreto"},
-		ok("2026-06-04", "Corpus Christi"),
-	}
-	kept, notes := Accept(2026, calendar.National(2026), candidates)
-	names := []string{}
-	for _, h := range kept {
+func entry(date, name, scope, kind, source string) Entry {
+	return Entry{Normalized: Candidate{Date: date, Name: name, Scope: scope, Kind: kind, SourceURL: source}}
+}
+
+func cityHoliday(date, name string) Entry {
+	return entry(date, name, "city", "holiday", "https://example.com/lei")
+}
+
+func TestAcceptKeepsValidEntriesSorted(t *testing.T) {
+	result := Accept(2026, calendar.National(2026), []Entry{
+		cityHoliday("2026-09-08", "Nossa Senhora da Graça"),
+		cityHoliday("2026-02-02", "Nossa Senhora dos Navegantes"),
+		cityHoliday("2026-06-04", "Corpus Christi"),
+	})
+	var names []string
+	for _, h := range result.Kept {
 		names = append(names, h.Name)
 	}
-	if want := []string{"Nossa Senhora dos Navegantes", "Corpus Christi", "Nossa Senhora da Graça"}; !reflect.DeepEqual(names, want) {
-		t.Errorf("kept %q, want %q (Corpus Christi is a ponto facultativo nationally, so a city may make it a holiday)", names, want)
+	// Corpus Christi is a ponto facultativo nationally, so a city may make it a holiday.
+	if want := []string{"Nossa Senhora dos Navegantes", "Corpus Christi", "Nossa Senhora da Graça"}; !reflect.DeepEqual(names, want) || len(result.Dropped) != 0 {
+		t.Errorf("kept %q, dropped %+v; want %q", names, result.Dropped, want)
 	}
-	want := []string{
-		`dropped 2026-09-07 "Independência": 2026-09-07 is a national holiday, which the report already counts`,
-		`dropped 2026-09-08 "Again": 2026-09-08 was already submitted`,
-		`dropped 2025-02-02 "Last year": date 2025-02-02 is not in 2026`,
-		`dropped 2026-03-01 "No source": 2026-03-01 No source: source "a blog" must be the http(s) URL the holiday was read from`,
-		`dropped 2026-12-21 "Ponto facultativo": a decree ponto facultativo; only holidays set by law are kept (202612061441-fetch-only-holidays-set-by-law)`,
+}
+
+func TestAcceptDropsWithAReason(t *testing.T) {
+	tests := []struct {
+		entry  Entry
+		reason Reason
+		note   string
+	}{
+		{cityHoliday("08/09", "X"), ReasonBadDate, `dropped 08/09 "X": date: "08/09" is not a YYYY-MM-DD date`},
+		{cityHoliday("2025-02-02", "Last year"), ReasonWrongYear, `dropped 2025-02-02 "Last year": date 2025-02-02 is not in 2026`},
+		{cityHoliday("2026-09-08", ""), ReasonMissingName, `dropped 2026-09-08 "": 2026-09-08: name is empty`},
+		{entry("2026-03-01", "X", "country", "holiday", "https://example.com"), ReasonBadScope, `dropped 2026-03-01 "X": 2026-03-01 X: scope "country" must be state or city`},
+		{entry("2026-03-01", "X", "city", "", "https://example.com"), ReasonBadKind, `dropped 2026-03-01 "X": 2026-03-01 X: kind "" must be holiday or ponto_facultativo`},
+		{entry("2026-03-01", "X", "city", "holiday", "a blog"), ReasonBadSource, `dropped 2026-03-01 "X": 2026-03-01 X: source "a blog" must be the http(s) URL the holiday was read from`},
+		{entry("2026-12-21", "Ponto facultativo", "state", "ponto_facultativo", "https://example.com"), ReasonDecreePonto,
+			`dropped 2026-12-21 "Ponto facultativo": a decree ponto facultativo; only holidays set by law are kept (202612061441-fetch-only-holidays-set-by-law)`},
+		{cityHoliday("2026-09-07", "Independência"), ReasonNationalHoliday, `dropped 2026-09-07 "Independência": 2026-09-07 is a national holiday, which the report already counts`},
 	}
-	if !reflect.DeepEqual(notes, want) {
-		t.Errorf("notes =\n%s\nwant\n%s", strings.Join(notes, "\n"), strings.Join(want, "\n"))
+	for _, tt := range tests {
+		result := Accept(2026, calendar.National(2026), []Entry{tt.entry})
+		if len(result.Dropped) != 1 || result.Dropped[0].Reason != tt.reason || result.Dropped[0].Note() != tt.note {
+			t.Errorf("Accept(%+v).Dropped = %+v\nwant reason %s, note %q", tt.entry.Normalized, result.Dropped, tt.reason, tt.note)
+		}
+	}
+}
+
+func TestAcceptDropsARepeatedDate(t *testing.T) {
+	result := Accept(2026, calendar.National(2026), []Entry{cityHoliday("2026-09-08", "First"), cityHoliday("2026-09-08", "Again")})
+	if len(result.Kept) != 1 || len(result.Dropped) != 1 || result.Dropped[0].Reason != ReasonDuplicate {
+		t.Errorf("result = %+v", result)
+	}
+}
+
+func TestAcceptKeepsTheWholeEntryInADrop(t *testing.T) {
+	e := cityHoliday("2026-09-07", "Independência")
+	e.Raw = []byte(`{"data":"07/09/2026"}`)
+	e.Changes = []string{`date "07/09/2026" → "2026-09-07"`}
+	if dropped := Accept(2026, calendar.National(2026), []Entry{e}).Dropped[0].Entry; !reflect.DeepEqual(dropped, e) {
+		t.Errorf("dropped entry = %+v, want %+v", dropped, e)
 	}
 }
 

@@ -71,13 +71,13 @@ func (r rawLocation) validate(year int) (Location, error) {
 func (r rawHoliday) validate(year int) (Holiday, error) {
 	date, err := calendar.ParseDate(r.Date)
 	if err != nil {
-		return Holiday{}, fmt.Errorf("date: %w", err)
+		return Holiday{}, invalid(ReasonBadDate, "date: %v", err)
 	}
 	if date.Year() != year {
-		return Holiday{}, fmt.Errorf("date %s is not in %d", r.Date, year)
+		return Holiday{}, invalid(ReasonWrongYear, "date %s is not in %d", r.Date, year)
 	}
 	if strings.TrimSpace(r.Name) == "" {
-		return Holiday{}, fmt.Errorf("%s: name is empty", r.Date)
+		return Holiday{}, invalid(ReasonMissingName, "%s: name is empty", r.Date)
 	}
 	if err := r.validateLabels(); err != nil {
 		return Holiday{}, fmt.Errorf("%s %s: %w", r.Date, r.Name, err)
@@ -87,10 +87,10 @@ func (r rawHoliday) validate(year int) (Holiday, error) {
 
 func (r rawHoliday) validateLabels() error {
 	if r.Scope != string(ScopeState) && r.Scope != string(ScopeCity) {
-		return fmt.Errorf("scope %q must be state or city", r.Scope)
+		return invalid(ReasonBadScope, "scope %q must be state or city", r.Scope)
 	}
 	if r.Kind != string(calendar.Holiday) && r.Kind != string(calendar.PontoFacultativo) {
-		return fmt.Errorf("kind %q must be holiday or ponto_facultativo", r.Kind)
+		return invalid(ReasonBadKind, "kind %q must be holiday or ponto_facultativo", r.Kind)
 	}
 	return validateSource(r.Source)
 }
@@ -98,9 +98,37 @@ func (r rawHoliday) validateLabels() error {
 func validateSource(source string) error {
 	u, err := url.Parse(source)
 	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
-		return fmt.Errorf("source %q must be the http(s) URL the holiday was read from", source)
+		return invalid(ReasonBadSource, "source %q must be the http(s) URL the holiday was read from", source)
 	}
 	return nil
+}
+
+// Reason says why an entry was rejected, as a stable code that evals can
+// count. The error text around it is for people.
+type Reason string
+
+const (
+	ReasonBadDate         Reason = "bad_date"
+	ReasonWrongYear       Reason = "wrong_year"
+	ReasonMissingName     Reason = "missing_name"
+	ReasonBadScope        Reason = "bad_scope"
+	ReasonBadKind         Reason = "bad_kind"
+	ReasonBadSource       Reason = "bad_source"
+	ReasonDecreePonto     Reason = "decree_ponto"
+	ReasonNationalHoliday Reason = "national_holiday"
+	ReasonDuplicate       Reason = "duplicate"
+)
+
+// invalidEntry is a validation error that carries its Reason.
+type invalidEntry struct {
+	reason  Reason
+	message string
+}
+
+func (e invalidEntry) Error() string { return e.message }
+
+func invalid(reason Reason, format string, args ...any) error {
+	return invalidEntry{reason: reason, message: fmt.Sprintf(format, args...)}
 }
 
 var errNoLocations = errors.New("locations is empty; run report holidays fetch")

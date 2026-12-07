@@ -119,13 +119,13 @@ func (a App) fetchHolidays(ctx context.Context, o fetchOptions) error {
 func (a App) fetchPlaces(ctx context.Context, fetcher holidays.Fetcher, file holidays.File, todo []place, dir string) error {
 	for _, p := range todo {
 		fmt.Fprintf(a.Stdout, "%s/%s:\n", p.State, p.City)
-		candidates, err := fetcher.Fetch(ctx, file.Year, p.State, p.City)
+		answer, err := fetcher.Fetch(ctx, file.Year, p.State, p.City)
 		if err != nil {
 			return err
 		}
-		kept, notes := holidays.Accept(file.Year, calendar.National(file.Year), candidates)
-		a.printFetched(kept, notes)
-		file = file.WithLocation(holidays.Location{State: p.State, City: p.City, Holidays: kept})
+		result := holidays.Accept(file.Year, calendar.National(file.Year), answer.Entries)
+		a.printFetched(result)
+		file = file.WithLocation(holidays.Location{State: p.State, City: p.City, Holidays: result.Kept})
 		if err := holidays.Save(dir, file); err != nil {
 			return err
 		}
@@ -134,15 +134,15 @@ func (a App) fetchPlaces(ctx context.Context, fetcher holidays.Fetcher, file hol
 	return nil
 }
 
-func (a App) printFetched(kept []holidays.Holiday, notes []string) {
-	if len(kept) == 0 {
+func (a App) printFetched(result holidays.Result) {
+	if len(result.Kept) == 0 {
 		fmt.Fprintln(a.Stdout, "  no state or city holidays found")
 	}
-	for _, h := range kept {
+	for _, h := range result.Kept {
 		fmt.Fprintf(a.Stdout, "  %s %s (%s %s) %s\n", h.Date.Format(time.DateOnly), h.Name, h.Scope, h.Kind, h.Source)
 	}
-	for _, note := range notes {
-		fmt.Fprintf(a.Stdout, "  %s\n", note)
+	for _, d := range result.Dropped {
+		fmt.Fprintf(a.Stdout, "  %s\n", d.Note())
 	}
 }
 
