@@ -2,6 +2,7 @@ package holidays
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 
 	"reporter/internal/calendar"
@@ -51,10 +52,5 @@ func kindOf(s string) string {
 }
 
 func containsAny(s string, words ...string) bool {
-	for _, w := range words {
-		if strings.Contains(s, w) {
-			return true
-		}
-	}
-	return false
+	return slices.ContainsFunc(words, func(w string) bool { return strings.Contains(s, w) })
 }
