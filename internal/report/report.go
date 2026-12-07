@@ -44,7 +44,7 @@ type WorkedRow struct {
 
 // OffRow is one line of the Hours Off table. Reasons are in date order: one
 // per holiday, like "Dia da Independência (07/sep)", and one per time off
-// period, like "Vacation (01/dec to 18/dec)". Days counts every weekday off,
+// period, like "Vacation (01/dec - 18/dec)". Days counts every weekday off,
 // so it can be larger than the number of reasons.
 type OffRow struct {
 	Name    string

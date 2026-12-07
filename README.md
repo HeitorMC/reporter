@@ -68,7 +68,7 @@ A worker's worked days are the weekdays of the month while they're on the team (
 
 A day with two reasons counts once. Hours are days × `hours_per_day`.
 
-In the Hours Off table, each holiday is one line, like `Natal (25/dec)`, and each time off entry is one line for its whole period, like `Vacation (01/dec to 18/dec)`. A holiday inside someone's time off isn't listed: the period covers it. Long descriptions wrap inside their cell. If a report ever gets too long for one A4 page, writing the PDF fails with an error instead of cutting rows.
+In the Hours Off table, each holiday is one line, like `Natal (25/dec)`, and each time off entry is one line for its whole period, like `Vacation (01/dec - 18/dec)`. A holiday inside someone's time off isn't listed: the period covers it. Long descriptions wrap inside their cell. If a report ever gets too long for one A4 page, writing the PDF fails with an error instead of cutting rows.
 
 ## Once a year: state and city holidays
 

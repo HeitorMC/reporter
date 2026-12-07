@@ -72,7 +72,7 @@ func TestVacationCoversTheHolidaysInsideIt(t *testing.T) {
 	timeOff := "time_off:\n  - {worker: Ana Souza, from: 2026-12-01, to: 2026-12-31, label: Vacation}\n" + december2026Answers
 	got := build(t, input(t, 2026, time.December, timeOff, ana))
 	assertWorked(t, got, WorkedRow{"Ana Souza", 0, 0})
-	assertOff(t, got, OffRow{"Ana Souza", []string{"Vacation (01/dec to 31/dec)"}, 23, 184})
+	assertOff(t, got, OffRow{"Ana Souza", []string{"Vacation (01/dec - 31/dec)"}, 23, 184})
 }
 
 func TestTimeOffPeriodIsClippedToTheMonth(t *testing.T) {
@@ -80,17 +80,17 @@ func TestTimeOffPeriodIsClippedToTheMonth(t *testing.T) {
 	// December 2026: 23 weekdays. 24/dec answered off, 25/dec a holiday, PTO from 28/dec.
 	december := build(t, input(t, 2026, time.December, timeOff, bruno))
 	assertWorked(t, december, WorkedRow{"Bruno Lima", 17, 136})
-	assertOff(t, december, OffRow{"Bruno Lima", []string{"Véspera de Natal (24/dec)", "Natal (25/dec)", "PTO (28/dec to 31/dec)"}, 6, 48})
+	assertOff(t, december, OffRow{"Bruno Lima", []string{"Véspera de Natal (24/dec)", "Natal (25/dec)", "PTO (28/dec - 31/dec)"}, 6, 48})
 	// January 2027: 21 weekdays; 01/jan is inside the PTO, so it isn't listed.
 	january := build(t, input(t, 2027, time.January, timeOff, bruno))
 	assertWorked(t, january, WorkedRow{"Bruno Lima", 15, 120})
-	assertOff(t, january, OffRow{"Bruno Lima", []string{"PTO (01/jan to 08/jan)"}, 6, 48})
+	assertOff(t, january, OffRow{"Bruno Lima", []string{"PTO (01/jan - 08/jan)"}, 6, 48})
 }
 
 func TestTimeOffPeriodIsClippedToTheWorkersDays(t *testing.T) {
 	joiner := config.Worker{Name: "Elisa Prado", State: "MG", City: "Belo Horizonte", Start: calendar.Date(2026, time.September, 16)}
 	got := build(t, input(t, 2026, time.September, "time_off:\n  - {worker: Elisa Prado, from: 2026-09-10, to: 2026-09-18, label: Vacation}\n", joiner))
-	assertOff(t, got, OffRow{"Elisa Prado", []string{"Vacation (16/sep to 18/sep)"}, 3, 24})
+	assertOff(t, got, OffRow{"Elisa Prado", []string{"Vacation (16/sep - 18/sep)"}, 3, 24})
 }
 
 func TestTimeOffOnAWeekendHasNoLine(t *testing.T) {
@@ -103,7 +103,7 @@ func TestTimeOffOnAWeekendHasNoLine(t *testing.T) {
 func TestHolidaysAndPeriodsAreInDateOrder(t *testing.T) {
 	// November 2026: Finados 02/nov, then a vacation, then Consciência Negra 20/nov.
 	got := build(t, input(t, 2026, time.November, "time_off:\n  - {worker: Ana Souza, from: 2026-11-09, to: 2026-11-13, label: Vacation}\n", ana))
-	assertOff(t, got, OffRow{"Ana Souza", []string{"Finados (02/nov)", "Vacation (09/nov to 13/nov)", "Dia da Consciência Negra (20/nov)"}, 7, 56})
+	assertOff(t, got, OffRow{"Ana Souza", []string{"Finados (02/nov)", "Vacation (09/nov - 13/nov)", "Dia da Consciência Negra (20/nov)"}, 7, 56})
 }
 
 func TestWorkersJoiningAndLeavingMidMonth(t *testing.T) {

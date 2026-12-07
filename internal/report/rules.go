@@ -67,13 +67,13 @@ func label(name string, day time.Time) string {
 	return fmt.Sprintf("%s (%s)", name, dayMonth(day))
 }
 
-// periodLabel formats time off: "Vacation (01/dec to 18/dec)", or like label
-// when the period is one day.
+// periodLabel formats time off the way the hand-made reports did:
+// "PTO (09/nov - 26/nov)", or like label when the period is one day.
 func periodLabel(name string, from, to time.Time) string {
 	if from.Equal(to) {
 		return label(name, from)
 	}
-	return fmt.Sprintf("%s (%s to %s)", name, dayMonth(from), dayMonth(to))
+	return fmt.Sprintf("%s (%s - %s)", name, dayMonth(from), dayMonth(to))
 }
 
 func dayMonth(day time.Time) string {

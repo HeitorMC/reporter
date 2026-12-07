@@ -16,7 +16,7 @@ The user decided how vacations and PTO should read: as one period, and a holiday
 
 Each time off entry is one line, with its dates clipped to the month and to the worker's days on the team:
 
-- a period: "Vacation (01/dec to 18/dec)";
+- a period: "Vacation (01/dec - 18/dec)", the style of the hand-made November 2026 report;
 - a single day: "PTO (04/sep)", as before.
 
 A holiday or a ponto facultativo taken off that falls inside a worker's time off isn't listed: the time off covers the day, and the day counts once. A vacation from 01/dec to 31/dec shows one line, with no separate line for Natal. Holidays outside time off still get one line each.

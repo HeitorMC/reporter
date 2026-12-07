@@ -66,7 +66,7 @@ The monthly report: the numbers, the preview and the PDF.
 
 **One line:** for one month, each worker's worked days and hours, and the list of their hours off.
 **Language:** month, Hours Worked Report, worked days, worked hours, Hours Off Report, description, days, hours.
-**Owns:** the calculation. Worked days are weekdays minus holidays on weekdays minus time off, within the worker's start and end dates. Hours are days times `hours_per_day` (8). Rows are sorted by name. Hours-off lines: one per holiday, `<name> (<dd>/<mon>)`, and one per time off entry clipped to the month, `<label> (<dd>/<mon> to <dd>/<mon>)`; a holiday inside time off isn't listed, and every weekday off counts once.
+**Owns:** the calculation. Worked days are weekdays minus holidays on weekdays minus time off, within the worker's start and end dates. Hours are days times `hours_per_day` (8). Rows are sorted by name. Hours-off lines: one per holiday, `<name> (<dd>/<mon>)`, and one per time off entry clipped to the month, `<label> (<dd>/<mon> - <dd>/<mon>)`; a holiday inside time off isn't listed, and every weekday off counts once.
 **Contracts:** `report [YYYY-MM]`; with no month, the current month from the system clock.
 **Who acts:** the report author.
 **Is not:** how the result is shown (`report-preview`, `report-pdf`). It doesn't decide which days are holidays (`national-holidays`, `local-holidays`).
