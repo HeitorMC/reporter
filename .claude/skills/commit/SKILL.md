@@ -11,6 +11,8 @@ One commit tells one step of the story. Run these steps in order.
 
 Run `make check`. Run `make e2e` too when the change touches Go code. Stop on any failure: fix it, or report it to the user. Never commit red, and never use `--no-verify`.
 
+Judge each one by its exit status (`make check; echo $?`), not by reading filtered or summarized output: a filter once hid a failing `go fix -diff`, and a red commit went in.
+
 ## 2. Pick the files
 
 Run `git status --short` and decide, file by file, what belongs to this change.
