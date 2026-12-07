@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"encoding/json/v2"
 	"errors"
 	"fmt"
 	"io"
@@ -73,6 +74,43 @@ func TestFetchDropsBadEntriesWithANote(t *testing.T) {
 	}
 	if got := loadHolidays(t, r, 2026).For("SP", "São Paulo"); len(got) != 0 {
 		t.Errorf("SP/São Paulo = %+v, want the national date dropped", got)
+	}
+}
+
+func TestFetchTraceWritesOneFilePerPlace(t *testing.T) {
+	r := newTestRun(t, false)
+	r.fetcher.byPlace = map[string][]holidays.Candidate{"SP/São Paulo": {city("2026-01-25", "Aniversário de São Paulo"), city("2026-09-07", "Independência")}}
+	traces := filepath.Join(r.dir, "traces")
+	if code := r.fetch("2026", "--trace", traces); code != 0 {
+		t.Fatalf("exit %d, stderr %q", code, r.stderr)
+	}
+	files, _ := filepath.Glob(filepath.Join(traces, "*.json"))
+	if len(files) != 3 {
+		t.Fatalf("trace files = %q, want one per place fetched", files)
+	}
+	content, err := os.ReadFile(filepath.Join(traces, "2026-SP-são-paulo-20260930T120000Z.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var trace holidays.Trace
+	if err := json.Unmarshal(content, &trace); err != nil {
+		t.Fatal(err)
+	}
+	if trace.Model != DefaultModel || trace.Year != 2026 || len(trace.Kept) != 1 || trace.Dropped[0].Reason != holidays.ReasonNationalHoliday {
+		t.Errorf("trace = %+v", trace)
+	}
+	if !strings.Contains(r.stdout.String(), "  trace: "+traces) {
+		t.Errorf("stdout doesn't name the trace files:\n%s", r.stdout)
+	}
+}
+
+func TestFetchWithoutTraceWritesNone(t *testing.T) {
+	r := newTestRun(t, false)
+	if code := r.fetch("2026"); code != 0 {
+		t.Fatalf("exit %d, stderr %q", code, r.stderr)
+	}
+	if strings.Contains(r.stdout.String(), "trace:") {
+		t.Errorf("stdout mentions a trace without --trace:\n%s", r.stdout)
 	}
 }
 

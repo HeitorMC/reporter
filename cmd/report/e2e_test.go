@@ -209,6 +209,42 @@ func TestE2EHolidaysFetchFeedsTheReport(t *testing.T) {
 	}
 }
 
+func TestE2EHolidaysFetchWritesTraces(t *testing.T) {
+	dir := workspace(t)
+	fake := &fakeOllama{}
+	cmd := exec.Command(binary, "holidays", "fetch", "2026", "--force", "--trace", "traces")
+	cmd.Env = ollamaEnv("OLLAMA_API_KEY=test-key", "REPORT_OLLAMA_URL="+fake.start(t))
+	if got := run(t, cmd, dir, ""); got.code != 0 {
+		t.Fatalf("exit %d, stderr %q", got.code, got.stderr)
+	}
+	files, _ := filepath.Glob(filepath.Join(dir, "traces", "2026-SP-são-paulo-*.json"))
+	if len(files) != 1 {
+		t.Fatalf("São Paulo traces = %q, want one", files)
+	}
+	var trace struct {
+		Model  string `json:"model"`
+		Answer struct {
+			Research struct {
+				Searches  []string `json:"searches"`
+				PagesRead []string `json:"pages_read"`
+			} `json:"research"`
+		} `json:"answer"`
+		Kept []struct {
+			Date string `json:"date"`
+		} `json:"kept"`
+	}
+	if err := json.Unmarshal([]byte(readFile(t, files[0])), &trace); err != nil {
+		t.Fatal(err)
+	}
+	r := trace.Answer.Research
+	if trace.Model != "glm-5.4" || len(r.Searches) != 1 || len(r.PagesRead) != 1 || len(trace.Kept) != 1 || trace.Kept[0].Date != "2026-07-09" {
+		t.Errorf("trace = %+v", trace)
+	}
+	if all, _ := filepath.Glob(filepath.Join(dir, "traces", "*.json")); len(all) != 4 {
+		t.Errorf("traces = %q, want one per place (4 with --force)", all)
+	}
+}
+
 func TestE2EHolidaysFetchReadsTheKeyFromDotEnv(t *testing.T) {
 	dir := workspace(t)
 	fake := &fakeOllama{}

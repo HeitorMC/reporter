@@ -58,6 +58,7 @@ func (a OllamaAgent) Fetch(ctx context.Context, year int, state, city string) (A
 	if err != nil {
 		return Answer{}, fmt.Errorf("%s/%s: %w", state, city, err)
 	}
+	answer.Research = s.record
 	return answer, nil
 }
 
@@ -66,14 +67,14 @@ type agentSession struct {
 	agent    OllamaAgent
 	year     int
 	messages []ollama.Message
-	searches int
-	fetches  int
+	record   Research
 }
 
 // research lets the model search and read until it stops asking for tools,
 // or the rounds run out. Either way, answer comes next.
 func (s *agentSession) research(ctx context.Context) error {
 	for range maxResearchRounds {
+		s.record.Rounds++
 		reply, err := s.agent.api.Chat(ctx, s.agent.model, s.messages, researchTools)
 		if err != nil {
 			return err

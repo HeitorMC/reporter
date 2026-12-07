@@ -34,6 +34,8 @@ Flags:
   --model NAME         Ollama model (default ` + DefaultModel + `)
   --config PATH        config file (default config.yml)
   --holidays-dir DIR   folder for <year>.yml (default holidays)
+  --trace DIR          also write what the model did and answered, one JSON
+                       file per place, for comparing models later
 `
 
 type fetchOptions struct {
@@ -42,6 +44,9 @@ type fetchOptions struct {
 	model       string
 	configPath  string
 	holidaysDir string
+	// traceDir is where --trace writes one JSON file per place; empty means
+	// no traces.
+	traceDir string
 }
 
 // place is one state and city that workers live in.
@@ -73,6 +78,7 @@ func parseFetchArgs(args []string) (fetchOptions, error) {
 	fs.StringVar(&o.model, "model", DefaultModel, "")
 	fs.StringVar(&o.configPath, "config", "config.yml", "")
 	fs.StringVar(&o.holidaysDir, "holidays-dir", "holidays", "")
+	fs.StringVar(&o.traceDir, "trace", "", "")
 	positional, err := parseInterleaved(fs, args[1:])
 	if err != nil || len(positional) == 0 {
 		return o, err
@@ -111,27 +117,45 @@ func (a App) fetchHolidays(ctx context.Context, o fetchOptions) error {
 	if err != nil {
 		return err
 	}
-	return a.fetchPlaces(ctx, fetcher, file, todo, o.holidaysDir)
+	return a.fetchPlaces(ctx, fetcher, file, todo, o)
 }
 
 // fetchPlaces saves after every place, so a failure or Ctrl-C keeps the
 // places already fetched.
-func (a App) fetchPlaces(ctx context.Context, fetcher holidays.Fetcher, file holidays.File, todo []place, dir string) error {
+func (a App) fetchPlaces(ctx context.Context, fetcher holidays.Fetcher, file holidays.File, todo []place, o fetchOptions) error {
 	for _, p := range todo {
-		fmt.Fprintf(a.Stdout, "%s/%s:\n", p.State, p.City)
-		answer, err := fetcher.Fetch(ctx, file.Year, p.State, p.City)
+		result, err := a.fetchPlace(ctx, fetcher, file.Year, p, o)
 		if err != nil {
 			return err
 		}
-		result := holidays.Accept(file.Year, calendar.National(file.Year), answer.Entries)
-		a.printFetched(result)
 		file = file.WithLocation(holidays.Location{State: p.State, City: p.City, Holidays: result.Kept})
-		if err := holidays.Save(dir, file); err != nil {
+		if err := holidays.Save(o.holidaysDir, file); err != nil {
 			return err
 		}
 	}
-	fmt.Fprintf(a.Stdout, "Wrote %s. Check every entry against its source before building a report.\n", holidays.Path(dir, file.Year))
+	fmt.Fprintf(a.Stdout, "Wrote %s. Check every entry against its source before building a report.\n", holidays.Path(o.holidaysDir, file.Year))
 	return nil
+}
+
+func (a App) fetchPlace(ctx context.Context, fetcher holidays.Fetcher, year int, p place, o fetchOptions) (holidays.Result, error) {
+	fmt.Fprintf(a.Stdout, "%s/%s:\n", p.State, p.City)
+	started := a.Now()
+	answer, err := fetcher.Fetch(ctx, year, p.State, p.City)
+	if err != nil {
+		return holidays.Result{}, err
+	}
+	result := holidays.Accept(year, calendar.National(year), answer.Entries)
+	a.printFetched(result)
+	if o.traceDir == "" {
+		return result, nil
+	}
+	trace := holidays.Trace{State: p.State, City: p.City, Year: year, Model: o.model, StartedAt: started,
+		DurationMS: a.Now().Sub(started).Milliseconds(), Answer: answer, Kept: result.KeptCandidates(), Dropped: result.Dropped}
+	path, err := holidays.WriteTrace(o.traceDir, trace)
+	if err == nil {
+		fmt.Fprintf(a.Stdout, "  trace: %s\n", path)
+	}
+	return result, err
 }
 
 func (a App) printFetched(result holidays.Result) {

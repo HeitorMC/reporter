@@ -23,8 +23,8 @@ type Candidate struct {
 // Result is what Accept kept from an answer, sorted by date, and what it
 // dropped.
 type Result struct {
-	Kept    []Holiday `json:"kept"`
-	Dropped []Drop    `json:"dropped"`
+	Kept    []Holiday
+	Dropped []Drop
 }
 
 // Drop is an entry Accept rejected: a stable Reason for evals to count, and a

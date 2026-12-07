@@ -7,6 +7,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"reflect"
 	"slices"
 	"strings"
 	"sync"
@@ -110,6 +111,10 @@ func TestAgentResearchesThenAnswersInJSON(t *testing.T) {
 	if len(fake.chats) != 4 || len(fake.research()[0].Tools) != 2 {
 		t.Errorf("%d chats, first with %d tools; want 3 research chats with 2 tools, then the answer", len(fake.chats), len(fake.research()[0].Tools))
 	}
+	wantResearch := Research{Rounds: 3, Searches: []string{"feriados municipais Cidade Exemplo 2026"}, PagesRead: []string{"https://example.com/lei"}}
+	if !reflect.DeepEqual(got.Research, wantResearch) {
+		t.Errorf("Research = %+v, want %+v", got.Research, wantResearch)
+	}
 	if want := "  searching: feriados municipais Cidade Exemplo 2026\n  reading: https://example.com/lei\n"; progress.String() != want {
 		t.Errorf("progress = %q, want %q", progress.String(), want)
 	}
@@ -140,6 +145,9 @@ func TestAgentAnswersWhenResearchRunsOutOfRounds(t *testing.T) {
 	got, err := NewOllamaAgent(fake.client(t), "m", io.Discard).Fetch(t.Context(), 2026, "RS", "Cidade Exemplo")
 	if err != nil || len(got.Entries) != 1 {
 		t.Fatalf("Fetch = %+v, %v", got, err)
+	}
+	if got.Research.Rounds != maxResearchRounds || len(got.Research.Searches) != maxSearches {
+		t.Errorf("Research = %+v, want %d rounds and %d searches (refused searches aren't listed)", got.Research, maxResearchRounds, maxSearches)
 	}
 	if len(fake.research()) != maxResearchRounds || fake.searches != maxSearches {
 		t.Errorf("%d research rounds and %d searches, want %d and %d", len(fake.research()), fake.searches, maxResearchRounds, maxSearches)

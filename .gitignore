@@ -3,6 +3,7 @@
 /config.yml
 /time_off.yml
 /holidays/
+/traces/
 
 # Secrets, like OLLAMA_API_KEY. Never committed.
 .env

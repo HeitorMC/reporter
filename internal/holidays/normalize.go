@@ -12,16 +12,27 @@ import (
 )
 
 // Answer is the model's final answer for one place: the content exactly as
-// sent, and one Entry per holiday in it.
+// sent, and one Entry per holiday in it. Research says how the model got
+// there; Normalize leaves it empty and the agent fills it in.
 type Answer struct {
-	Content string  `json:"content"`
-	Entries []Entry `json:"entries"`
+	Research Research `json:"research"`
+	Content  string   `json:"content"`
+	Entries  []Entry  `json:"entries"`
+}
+
+// Research is what the model did before answering: chat rounds, the searches
+// it ran and the pages it read. Calls refused for being over the limits
+// aren't listed.
+type Research struct {
+	Rounds    int      `json:"rounds"`
+	Searches  []string `json:"searches"`
+	PagesRead []string `json:"pages_read"`
 }
 
 // Entry is one holiday from an answer: the JSON the model sent, the fields
 // normalized to the shape the checks expect, and what normalizing changed.
 type Entry struct {
-	Raw        jsontext.Value `json:"raw"`
+	Raw        jsontext.Value `json:"raw,omitzero"`
 	Normalized Candidate      `json:"normalized"`
 	Changes    []string       `json:"changes,omitempty"`
 }
@@ -81,7 +92,7 @@ func normalizeEntry(raw jsontext.Value, year int) Entry {
 		e.Changes = append(e.Changes, "not a JSON object: "+err.Error())
 		return e
 	}
-	typeHint := e.text(fields, "type", "type", "tipo", "category", "categoria")
+	typeHint := stringField(fields, "type", "tipo", "category", "categoria")
 	e.Normalized = Candidate{
 		Date:      e.date(e.text(fields, "date", "date", "data", "day", "dia"), year),
 		Name:      cleanText(e.text(fields, "name", "name", "nome", "description", "descricao", "descrição", "title", "titulo")),
@@ -96,17 +107,36 @@ func normalizeEntry(raw jsontext.Value, year int) Entry {
 // and records it when the model used a name other than canonical.
 func (e *Entry) text(fields map[string]jsontext.Value, canonical string, aliases ...string) string {
 	for _, alias := range aliases {
-		value, ok := lookupField(fields, alias)
-		var s string
-		if !ok || json.Unmarshal(value, &s) != nil {
+		s, ok := stringValue(fields, alias)
+		if !ok {
 			continue
 		}
 		if alias != canonical {
 			e.Changes = append(e.Changes, fmt.Sprintf("%s from %q", canonical, alias))
 		}
-		return strings.TrimSpace(s)
+		return s
 	}
 	return ""
+}
+
+// stringField returns the first of aliases present as a string, without
+// recording anything: for hints that aren't output fields, like "type".
+func stringField(fields map[string]jsontext.Value, aliases ...string) string {
+	for _, alias := range aliases {
+		if s, ok := stringValue(fields, alias); ok {
+			return s
+		}
+	}
+	return ""
+}
+
+func stringValue(fields map[string]jsontext.Value, name string) (string, bool) {
+	value, ok := lookupField(fields, name)
+	var s string
+	if !ok || json.Unmarshal(value, &s) != nil {
+		return "", false
+	}
+	return strings.TrimSpace(s), true
 }
 
 // lookupField finds the first of names among the keys, case-insensitive.

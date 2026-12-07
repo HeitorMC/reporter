@@ -78,10 +78,10 @@ func (s *agentSession) runTool(ctx context.Context, call ollama.ToolCall) string
 }
 
 func (s *agentSession) search(ctx context.Context, query string) string {
-	if s.searches >= maxSearches {
+	if len(s.record.Searches) >= maxSearches {
 		return "Search limit reached. Read the pages you found, then stop calling tools."
 	}
-	s.searches++
+	s.record.Searches = append(s.record.Searches, query)
 	s.progressf("  searching: %s\n", query)
 	results, err := s.agent.api.WebSearch(ctx, query, resultsPerSearch)
 	if err != nil {
@@ -95,10 +95,10 @@ func (s *agentSession) search(ctx context.Context, query string) string {
 }
 
 func (s *agentSession) fetch(ctx context.Context, url string) string {
-	if s.fetches >= maxFetches {
+	if len(s.record.PagesRead) >= maxFetches {
 		return "Page limit reached. Stop calling tools; you'll be asked for the list next."
 	}
-	s.fetches++
+	s.record.PagesRead = append(s.record.PagesRead, url)
 	s.progressf("  reading: %s\n", url)
 	page, err := s.agent.api.WebFetch(ctx, url)
 	if err != nil {
