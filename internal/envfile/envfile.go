@@ -45,14 +45,24 @@ func parseLine(line string, values map[string]string) error {
 	if !ok || key == "" {
 		return errors.New("want KEY=VALUE")
 	}
-	values[key] = unquote(strings.TrimSpace(value))
+	values[key] = cleanValue(strings.TrimSpace(value))
 	return nil
 }
 
-func unquote(value string) string {
+// cleanValue returns what's inside the quotes of a quoted value, so a
+// comment after the closing quote is dropped too. An unquoted value loses a trailing comment, like most .env
+// readers do: "abc123 # work key" is "abc123". A # with no space before it
+// stays, as in "abc#123".
+func cleanValue(value string) string {
 	for _, quote := range []string{`"`, `'`} {
-		if len(value) >= 2 && strings.HasPrefix(value, quote) && strings.HasSuffix(value, quote) {
-			return value[1 : len(value)-1]
+		inside, ok := strings.CutPrefix(value, quote)
+		if end := strings.Index(inside, quote); ok && end >= 0 {
+			return inside[:end]
+		}
+	}
+	for i := 1; i < len(value); i++ {
+		if value[i] == '#' && (value[i-1] == ' ' || value[i-1] == '\t') {
+			return strings.TrimSpace(value[:i])
 		}
 	}
 	return value

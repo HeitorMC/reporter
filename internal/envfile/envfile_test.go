@@ -17,6 +17,15 @@ func TestRead(t *testing.T) {
 	}
 }
 
+func TestReadDropsTrailingCommentsFromUnquotedValues(t *testing.T) {
+	path := write(t, "A=abc123 # work key\nB=abc123\t# tab\nC=abc#123\nD=\"abc # kept\"\nE='x # kept'\nF=\"abc\" # note\n")
+	got, err := Read(path)
+	want := map[string]string{"A": "abc123", "B": "abc123", "C": "abc#123", "D": "abc # kept", "E": "x # kept", "F": "abc"}
+	if err != nil || !reflect.DeepEqual(got, want) {
+		t.Errorf("Read = %v, %v; want %v", got, err, want)
+	}
+}
+
 func TestReadMissingFileIsEmpty(t *testing.T) {
 	got, err := Read(filepath.Join(t.TempDir(), ".env"))
 	if err != nil || len(got) != 0 {
