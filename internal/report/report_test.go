@@ -140,6 +140,37 @@ func TestBuildRefusesUnansweredPontos(t *testing.T) {
 	}
 }
 
+func TestNoQuestionWhenEveryoneIsAlreadyOff(t *testing.T) {
+	// Regression: a collective vacation over 24/dec and 31/dec still made
+	// December wait for answers that couldn't change anything.
+	vacation := func(name string) string {
+		return "  - {worker: " + name + ", from: 2026-12-23, to: 2027-01-03}\n"
+	}
+	in := input(t, 2026, time.December, "time_off:\n"+vacation("Ana Souza")+vacation("Bruno Lima"), ana, bruno)
+	if got := Unanswered(in); len(got) != 0 {
+		t.Errorf("Unanswered = %+v, want none: everyone is on vacation", got)
+	}
+	r := build(t, in)
+	if r.Worked[0].Days != 16 || r.Off[0].Reasons[0] != "PTO (23/dec - 31/dec)" {
+		t.Errorf("report = %+v", r)
+	}
+}
+
+func TestQuestionWhenSomeoneIsWorking(t *testing.T) {
+	in := input(t, 2026, time.December, "time_off:\n  - {worker: Ana Souza, from: 2026-12-23, to: 2027-01-03}\n", ana, bruno)
+	if got := Unanswered(in); len(got) != 2 {
+		t.Errorf("Unanswered = %+v, want 24/dec and 31/dec: Bruno works them", got)
+	}
+}
+
+func TestWorkersWhoLeftDontKeepTheQuestion(t *testing.T) {
+	leaver := config.Worker{Name: "Bruno Lima", State: "SC", City: "Florianópolis", End: calendar.Date(2026, time.December, 18)}
+	in := input(t, 2026, time.December, "time_off:\n  - {worker: Ana Souza, from: 2026-12-23, to: 2027-01-03}\n", ana, leaver)
+	if got := Unanswered(in); len(got) != 0 {
+		t.Errorf("Unanswered = %+v, want none: Bruno left on 18/dec and Ana is on vacation", got)
+	}
+}
+
 func TestUnansweredIncludesLocalPontosOfActiveWorkers(t *testing.T) {
 	local := holidays.File{Year: 2026, Locations: []holidays.Location{{State: "RS", City: "Cidade Exemplo",
 		Holidays: []holidays.Holiday{{Date: calendar.Date(2026, time.September, 21), Name: "Dia do Gaúcho Exemplo",

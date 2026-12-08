@@ -58,3 +58,4 @@ Regenerate this table from the files rather than editing it by hand:
 | 2026-12-06 | [Use glm-5.4 as the default holiday model](./202612061440-use-glm-5-4-as-the-default-holiday-model.md) | Accepted |
 | 2026-12-06 | [Fetch only holidays set by law](./202612061441-fetch-only-holidays-set-by-law.md) | Accepted |
 | 2026-12-07 | [List time off as one line per period](./202612071255-list-time-off-as-one-line-per-period.md) | Accepted |
+| 2026-12-08 | [Skip ponto questions when everyone is off](./202612081635-skip-ponto-questions-when-everyone-is-off.md) | Accepted |

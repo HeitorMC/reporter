@@ -93,6 +93,27 @@ func TestE2EUnansweredPontoStopsWithoutATerminal(t *testing.T) {
 	}
 }
 
+func TestE2ECollectiveVacationNeedsNoPontoAnswers(t *testing.T) {
+	dir := workspace(t)
+	var vacation strings.Builder
+	for _, name := range []string{"Ana Souza", "Bruno Lima", "Carla Mendes", "Diego Rocha"} {
+		fmt.Fprintf(&vacation, "  - {worker: %s, from: 2026-12-23, to: 2027-01-03}\n", name)
+	}
+	f, err := os.OpenFile(filepath.Join(dir, "time_off.yml"), os.O_APPEND|os.O_WRONLY, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	f.WriteString(vacation.String())
+	f.Close()
+	got := runReport(t, dir, "", "2026-12", "-y")
+	if got.code != 0 || !strings.HasSuffix(got.stdout, "Wrote 2026-12_Globex.pdf.\n") {
+		t.Fatalf("exit %d, stderr %q, stdout:\n%s", got.code, got.stderr, got.stdout)
+	}
+	if strings.Contains(readFile(t, filepath.Join(dir, "time_off.yml")), "pontos_facultativos") {
+		t.Error("answers were saved, but nobody was asked")
+	}
+}
+
 func TestE2EPontoAnswersAreSavedFromATerminal(t *testing.T) {
 	dir := workspace(t)
 	got := runInTerminal(t, dir, "y\nn\nn\n", "2026-12")

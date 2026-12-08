@@ -29,18 +29,31 @@ func (e UnansweredPontosError) Error() string {
 
 // Unanswered returns the pontos facultativos on weekdays of in.Month, national
 // or local to a worker on the team that month, that have no answer yet. Each
-// date appears once, in date order.
+// date appears once, in date order. A date where everyone on the team already
+// has time off needs no answer (202612081635-skip-ponto-questions-when-everyone-is-off).
 func Unanswered(in Input) []calendar.Day {
 	first := calendar.Date(in.Month.Year(), in.Month.Month(), 1)
+	rules := newDayOffRules(in.National, in.Local, in.TimeOff)
 	var missing []calendar.Day
 	for _, d := range pontosInMonth(in, first) {
 		_, answered := in.TimeOff.PontoAnswer(d.Date)
 		listed := slices.ContainsFunc(missing, func(m calendar.Day) bool { return m.Date.Equal(d.Date) })
-		if !answered && !listed {
+		if !answered && !listed && !everyoneOff(in.Workers, rules, d.Date) {
 			missing = append(missing, d)
 		}
 	}
 	return missing
+}
+
+// everyoneOff reports whether every worker on the team that day has time off
+// covering it, so the answer couldn't change the report.
+func everyoneOff(workers []config.Worker, rules dayOffRules, day time.Time) bool {
+	for _, w := range workers {
+		if _, covered := rules.timeOffEntry(w, day); w.Active(day) && !covered {
+			return false
+		}
+	}
+	return true
 }
 
 func pontosInMonth(in Input, first time.Time) []calendar.Day {

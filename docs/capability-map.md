@@ -71,8 +71,8 @@ The monthly report: the numbers, the preview and the PDF.
 **Who acts:** the report author.
 **Is not:** how the result is shown (`report-preview`, `report-pdf`). It doesn't decide which days are holidays (`national-holidays`, `local-holidays`).
 **Lives in:** `internal/report/`, `internal/cli/`, `cmd/report/`.
-**Decisions:** 202611292320-build-the-report-as-a-go-cli (CLI, current month by default) · 202612071255-list-time-off-as-one-line-per-period (periods cover holidays).
-**State:** built. A test reproduces September 2026 (21, 21, 21 and 19 days). Refuses to build while a ponto facultativo in the month has no answer.
+**Decisions:** 202611292320-build-the-report-as-a-go-cli (CLI, current month by default) · 202612071255-list-time-off-as-one-line-per-period (periods cover holidays) · 202612081635-skip-ponto-questions-when-everyone-is-off (no question when everyone is off).
+**State:** built. A test reproduces September 2026 (21, 21, 21 and 19 days). Refuses to build while a ponto facultativo in the month has no answer, unless everyone on the team that day already has time off.
 
 ## report-preview
 
