@@ -14,9 +14,9 @@ Who is on the client team, where they live, and the days each of them took off.
 **Contracts:** `config.yml` (`workers:` list), read by `monthly-report` and `local-holidays`.
 **Who acts:** the report author, by editing the file. No permissions.
 **Is not:** the days a worker took off (`time-off`), or the holidays a location has (`local-holidays`).
-**Lives in:** `config.yml` (gitignored), `config.example.yml`, `internal/report/` (planned).
+**Lives in:** `config.yml` (gitignored), `config.example.yml`, `internal/config/`.
 **Decisions:** 202611292320-build-the-report-as-a-go-cli (YAML config, no UI) · 202612011500-keep-worker-data-out-of-git (real data stays local).
-**State:** planned.
+**State:** built: loaded and validated in `internal/config/`.
 
 ## time-off
 
@@ -26,9 +26,9 @@ Who is on the client team, where they live, and the days each of them took off.
 **Contracts:** `time_off.yml`; the `e` key in the preview opens it in `$EDITOR`; the CLI asks for a missing ponto facultativo answer and writes it here.
 **Who acts:** the report author, every month.
 **Is not:** holidays, national or local (`national-holidays`, `local-holidays`). It doesn't compute worked days (`monthly-report`).
-**Lives in:** `time_off.yml` (gitignored), `time_off.example.yml`, `internal/report/` (planned).
+**Lives in:** `time_off.yml` (gitignored), `time_off.example.yml`, `internal/config/`.
 **Decisions:** 202612011500-keep-worker-data-out-of-git (real data stays local) · 202612011501-ask-about-each-ponto-facultativo (per-date answers).
-**State:** planned. Only PTO is known as a label. Sick days and other kinds are open.
+**State:** built: loading, validation, and the prompt that saves ponto facultativo answers. Only PTO is known as a label. Sick days and other kinds are open.
 
 # Calendar
 
@@ -42,21 +42,21 @@ Which weekdays are holidays, and for whom.
 **Contracts:** a Go function that returns the holidays of a year; used by `monthly-report` and to validate `local-holidays` output.
 **Who acts:** nobody at runtime. A law change means a code change.
 **Is not:** state or city holidays (`local-holidays`).
-**Lives in:** `internal/calendar/` (planned).
+**Lives in:** `internal/calendar/`.
 **Decisions:** 202611292321-compute-national-holidays-in-code (rules in code, no library) · 202612011501-ask-about-each-ponto-facultativo (no global setting).
-**State:** planned.
+**State:** built. Lists pontos facultativos without deciding them; `time-off` holds the answers.
 
 ## local-holidays
 
 **One line:** state and city holidays for the places workers live, fetched once a year and reviewed.
-**Language:** state holiday, city holiday, source URL, fetch, review.
-**Owns:** `holidays/<year>.yml`. Every entry has a date, name, scope, kind and source URL. Dates fall in the file's year, nothing repeats, and national dates match `national-holidays`.
-**Contracts:** `report holidays fetch <year>`; Ollama Cloud `/api/chat`, `/api/web_search`, `/api/web_fetch` with `OLLAMA_API_KEY`.
+**Language:** state holiday, city holiday (both set by law), source URL, fetch, review.
+**Owns:** `holidays/<year>.yml`. Every entry has a date, name, scope, kind and source URL. Dates fall in the file's year and nothing repeats. Only holidays set by law are fetched: decree pontos facultativos and entries on national holidays are dropped with a note; a city holiday on a national ponto facultativo date (Curitiba's Corpus Christi) is kept.
+**Contracts:** `report holidays fetch [YYYY] [--force] [--model] [--trace DIR]` (a JSON trace per place: research, raw answer, normalized entries, kept, dropped with reason codes; `traces/` is gitignored); Ollama Cloud `/api/chat`, `/api/web_search`, `/api/web_fetch` with `OLLAMA_API_KEY` from the environment or a gitignored `.env`; `REPORT_OLLAMA_URL` overrides the base URL.
 **Who acts:** the report author, once a year and when a worker in a new city joins. The author reviews the file before the report uses it.
-**Is not:** called during a monthly report (`monthly-report` reads the committed file). Not national holidays (`national-holidays`).
-**Lives in:** `internal/holidays/` (planned), `holidays/` (gitignored), `holidays.example.yml`.
-**Decisions:** 202611292322-fetch-local-holidays-once-a-year-into-a-reviewed-file (offline reports) · 202611292323-use-ollama-cloud-for-the-holiday-fetch (provider, tool loop) · 202612011500-keep-worker-data-out-of-git (the file isn't committed).
-**State:** planned. No `OLLAMA_API_KEY` in the environment yet.
+**Is not:** called during a monthly report (`monthly-report` reads the reviewed file). Not national holidays (`national-holidays`). Not decree days off; one the team takes goes in `time-off`.
+**Lives in:** `internal/holidays/` (file; research and answer steps; `Normalize`, which maps the model's own field names, dates and labels to ours; checks with reason codes), `internal/ollama/` (HTTP client), `internal/cli/fetch.go`, `holidays/` (gitignored), `holidays.example.yml`.
+**Decisions:** 202611292322-fetch-local-holidays-once-a-year-into-a-reviewed-file (offline reports) · 202611292323-use-ollama-cloud-for-the-holiday-fetch (provider) · 202612061439-research-with-tools-then-answer-in-forced-json (two steps) · 202612061440-use-glm-5-4-as-the-default-holiday-model (default model) · 202612061441-fetch-only-holidays-set-by-law (no decree days) · 202612011500-keep-worker-data-out-of-git (the file isn't committed).
+**State:** built. The fetch saves after each place; entries that fail the checks are dropped with a note, and a place whose entries were all dropped isn't saved, so the next fetch retries it. Live runs with `gpt-oss:120b` led to the two-step design. A live run with `glm-5.4` on 2026-12-06 returned Curitiba's two city holidays by law (04/jun, 08/sep) in 59 seconds.
 
 # Reporting
 
@@ -66,13 +66,13 @@ The monthly report: the numbers, the preview and the PDF.
 
 **One line:** for one month, each worker's worked days and hours, and the list of their hours off.
 **Language:** month, Hours Worked Report, worked days, worked hours, Hours Off Report, description, days, hours.
-**Owns:** the calculation. Worked days are weekdays minus holidays on weekdays minus time off, within the worker's start and end dates. Hours are days times `hours_per_day` (8). Rows are sorted by name. Each hours-off line reads `<name> (<dd>/<mon>)`.
+**Owns:** the calculation. Worked days are weekdays minus holidays on weekdays minus time off, within the worker's start and end dates. Hours are days times `hours_per_day` (8). Rows are sorted by name. Hours-off lines: one per holiday, `<name> (<dd>/<mon>)`, and one per time off entry clipped to the month, `<label> (<dd>/<mon> - <dd>/<mon>)`; a holiday inside time off isn't listed, and every weekday off counts once.
 **Contracts:** `report [YYYY-MM]`; with no month, the current month from the system clock.
 **Who acts:** the report author.
 **Is not:** how the result is shown (`report-preview`, `report-pdf`). It doesn't decide which days are holidays (`national-holidays`, `local-holidays`).
-**Lives in:** `internal/report/`, `cmd/report/` (planned).
-**Decisions:** 202611292320-build-the-report-as-a-go-cli (CLI, current month by default).
-**State:** planned. A test must reproduce September 2026: 21, 21, 21 and 19 days.
+**Lives in:** `internal/report/`, `internal/cli/`, `cmd/report/`.
+**Decisions:** 202611292320-build-the-report-as-a-go-cli (CLI, current month by default) · 202612071255-list-time-off-as-one-line-per-period (periods cover holidays) · 202612081635-skip-ponto-questions-when-everyone-is-off (no question when everyone is off).
+**State:** built. A test reproduces September 2026 (21, 21, 21 and 19 days). Refuses to build while a ponto facultativo in the month has no answer, unless everyone on the team that day already has time off.
 
 ## report-preview
 
@@ -82,9 +82,9 @@ The monthly report: the numbers, the preview and the PDF.
 **Contracts:** `report`, `report --dry-run`, `report -y`.
 **Who acts:** the report author.
 **Is not:** the PDF (`report-pdf`), or the numbers (`monthly-report`).
-**Lives in:** `internal/preview/` (planned).
+**Lives in:** `internal/preview/`, `internal/cli/`.
 **Decisions:** none yet.
-**State:** planned.
+**State:** built. Without a terminal it needs `-y` or `--dry-run`; it asks about pontos facultativos only when it may write files.
 
 ## report-pdf
 
@@ -94,9 +94,9 @@ The monthly report: the numbers, the preview and the PDF.
 **Contracts:** writes `YYYY-MM_Globex.pdf`; `--open` opens it with `xdg-open`.
 **Who acts:** the report author.
 **Is not:** sending the PDF anywhere. The author emails it.
-**Lives in:** `internal/pdf/` (planned).
+**Lives in:** `internal/pdf/` (Liberation Sans and its license in `internal/pdf/fonts/`), `cmd/report/`.
 **Decisions:** 202611292324-draw-the-pdf-with-go-pdf-fpdf (fpdf, font fallback).
-**State:** planned.
+**State:** built. Text positions match the hand-made September PDF to within 0.01pt; falls back to the embedded Liberation Sans when Arial isn't installed.
 
 # Declared, not built
 

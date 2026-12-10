@@ -1,0 +1,13 @@
+title: Acme Software - Globex LLC
+file_name: Globex
+hours_per_day: 6
+timezone: America/Manaus
+workers:
+  - name: Ana Souza
+    state: SP
+    city: São Paulo
+  - name: Bruno Lima
+    state: SC
+    city: Florianópolis
+    start: 2026-11-10
+    end: 2027-03-31

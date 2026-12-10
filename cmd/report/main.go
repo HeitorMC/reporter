@@ -1,0 +1,37 @@
+// Command report builds the monthly hours worked report. See README.md.
+package main
+
+import (
+	"context"
+	"os"
+	"os/signal"
+	"time"
+
+	"golang.org/x/term"
+
+	"reporter/internal/cli"
+	"reporter/internal/config"
+	"reporter/internal/pdf"
+	"reporter/internal/report"
+)
+
+func main() {
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
+	fonts := pdf.ArialOrEmbedded()
+	app := cli.App{
+		Stdout:      os.Stdout,
+		Stderr:      os.Stderr,
+		Now:         time.Now,
+		Prompter:    cli.NewLinePrompter(os.Stdin, os.Stdout),
+		Interactive: term.IsTerminal(int(os.Stdin.Fd())),
+		Edit:        cli.NewEditor(os.Getenv("EDITOR")),
+		WritePDF: func(path string, r report.Report, cfg config.Config) error {
+			return pdf.Write(path, r, cfg.Title, fonts)
+		},
+		Open:       cli.NewOpener("xdg-open"),
+		NewFetcher: cli.NewOllamaFetcher(os.Getenv, ".env"),
+	}
+	code := app.Run(ctx, os.Args[1:])
+	stop()
+	os.Exit(code)
+}

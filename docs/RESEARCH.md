@@ -1,5 +1,7 @@
 # Research
 
+This is the research the project started from, kept as it was. For how the CLI works now, read the README; for decisions made since, read `docs/adr/`.
+
 ## Goal
 
 Every month I send my boss a report of the hours each person on the Globex team worked. Today I build it by hand in Google Docs. This tool should build it for any month and export it as a PDF.

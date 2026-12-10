@@ -2,6 +2,19 @@
 
 A CLI that builds the monthly hours worked report for the Globex client and exports it as a PDF. The research behind it is in `docs/RESEARCH.md`, decisions are in `docs/adr/`, and the domain is mapped in `docs/capability-map.md`.
 
+## Commands
+
+- `make check`: gofmt, go vet, `go fix -diff`, `go test -race`, the ADR check and the capability map check. Run it before every commit.
+- `make e2e`: end-to-end tests (build tag `e2e`) that build the real binary and run it.
+- `make build`: builds `./report`.
+
+## Workflow
+
+- Plan features in `.plans/` (local only, in `.git/info/exclude`), split into phases with checks. Show the plan and wait for approval before writing code.
+- Stick to the plan. If it has to change, update the plan first and say why.
+- Every feature gets unit tests and an end-to-end run of the real binary. Run both; never report untested work as done.
+- End each phase with its checks, then `/commit`. One phase is one commit.
+
 ## Code review
 
 Review PRs and branches with the `review-that-runs` skill in `.claude/skills/`, a Go port of an open-source review skill. It runs the gates and the CLI in a worktree and writes local notes. It never posts; the reviewer decides what to post.
@@ -9,6 +22,29 @@ Review PRs and branches with the `review-that-runs` skill in `.claude/skills/`, 
 ## Go code
 
 Write modern Go for the version in `go.mod`. Before editing a Go file, run the `use-modern-go` skill (from the `modern-go-guidelines` plugin, enabled in `.claude/settings.json`) and follow the guidelines it returns.
+
+### Nil checks
+
+From [Excessive nil pointer checks in Go](https://konradreiche.com/blog/excessive-nil-pointer-checks-in-go/):
+
+- Validate outside input once, where it becomes a typed value: CLI arguments, the YAML files, HTTP responses. Code past that point trusts it.
+- Dependencies are never nil. Handle a constructor's error where it's called; never pass a nil on. Don't check a struct's dependencies for nil inside its methods.
+- Model an optional state explicitly (a zero value with a documented meaning, or a type that degrades on purpose), not with a nil pointer.
+- Fail loud. Return errors with context; don't log and continue, and don't swallow them.
+
+### Clean code
+
+From [Clean Code para agentes de IA](https://akitaonrails.com/2026/04/20/clean-code-para-agentes-de-ia/):
+
+- Functions of 4 to 20 lines; split longer ones. Files under 500 lines, split by responsibility.
+- One responsibility per function and package. Names specific enough to grep: no `data`, `handler`, `Manager`, `util`.
+- Guard clauses and early returns; at most 2 levels of nesting.
+- No duplicated logic; extract it.
+- Error messages include the bad value and what was expected: `time_off.yml: entry 3: worker "Diego Rocah" not in config.yml`.
+- Inject dependencies (clock, filesystem paths, HTTP client, stdin and stdout, the holiday fetcher) through constructors or parameters. No package-level state.
+- Tests replace external I/O with named fakes (`fakeFetcher`, `fixedClock`), not inline stubs. Every new function gets a test; every bug fix a regression test.
+- Exported identifiers get a doc comment with their intent. When a line exists because of a decision, cite the ADR by file name.
+- Don't delete existing comments during a refactor unless they're wrong.
 
 ## Writing rules
 

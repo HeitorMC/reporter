@@ -1,0 +1,6 @@
+year: 2026
+locations:
+  - state: RS
+    city: Cidade Exemplo
+    holidays:
+      - {date: 2026-09-08, name: Nossa Senhora da Graça, scope: city, kind: holiday, source: "https://example.com/lei"}
