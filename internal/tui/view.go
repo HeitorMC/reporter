@@ -2,6 +2,7 @@ package tui
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 
 	tea "charm.land/bubbletea/v2"
@@ -33,7 +34,7 @@ func (m Model) View() tea.View {
 }
 
 func (m Model) tabs() string {
-	names := []string{"Team", "Time off"}
+	names := slices.Clone(tabNames)
 	for i := range names {
 		style := tabStyle
 		if tab(i) == m.tab {
@@ -44,18 +45,27 @@ func (m Model) tabs() string {
 	return strings.Join(names, " ")
 }
 
+var helpLines = map[tab]string{
+	teamTab:     "a type to add · e end the selected worker · d remove · tab next · q quit",
+	timeOffTab:  "a type it · n pick days on a calendar · d remove · tab next · q quit",
+	holidaysTab: "f fetch missing places · d remove · o open the source · [ ] year · tab next · q quit",
+	monthTab:    "w write the PDF · o write and open it · [ ] month · m go to a month · tab next · q quit",
+}
+
 func (m Model) help() string {
-	if m.tab == teamTab {
-		return "a type to add · e end the selected worker · d remove · tab time off · q quit"
-	}
-	return "a type it · n pick days on a calendar · d remove · tab team · q quit"
+	return helpLines[m.tab]
 }
 
 func (m Model) list() string {
-	if m.tab == teamTab {
+	switch m.tab {
+	case teamTab:
 		return m.teamList()
+	case timeOffTab:
+		return m.timeOffList()
+	case holidaysTab:
+		return m.holidaysList()
 	}
-	return m.timeOffList()
+	return m.monthPage()
 }
 
 func (m Model) teamList() string {

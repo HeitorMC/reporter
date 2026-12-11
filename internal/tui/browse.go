@@ -17,14 +17,16 @@ func (m Model) browse(key tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	switch key.String() {
 	case "q":
 		return m, tea.Quit
-	case "tab", "1", "2":
+	case "tab", "1", "2", "3", "4":
 		return m.switchTab(key.String()), nil
 	case "up", "k":
 		m.cursor = max(m.cursor-1, 0)
 	case "down", "j":
 		m.cursor = min(m.cursor+1, max(m.rows()-1, 0))
 	case "a":
-		m.dialog, m.status = newSentenceDialog(m.deps, m.cfg.Workers, m.placeholder()), ""
+		if m.tab == teamTab || m.tab == timeOffTab {
+			m.dialog, m.status = newSentenceDialog(m.deps, m.cfg.Workers, m.placeholder()), ""
+		}
 	default:
 		return m.tabKey(key.String())
 	}
@@ -32,7 +34,10 @@ func (m Model) browse(key tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 }
 
 func (m Model) switchTab(key string) Model {
-	next := map[string]tab{"1": teamTab, "2": timeOffTab, "tab": 1 - m.tab}[key]
+	next := (m.tab + 1) % tab(len(tabNames))
+	if key != "tab" {
+		next = tab(key[0] - '1')
+	}
 	if next != m.tab {
 		m.tab, m.cursor = next, 0
 	}
@@ -48,10 +53,15 @@ func (m Model) placeholder() string {
 
 // tabKey handles the keys that act on the selected row.
 func (m Model) tabKey(key string) (tea.Model, tea.Cmd) {
-	if m.tab == teamTab {
+	switch m.tab {
+	case teamTab:
 		return m.teamKey(key)
+	case timeOffTab:
+		return m.timeOffKey(key)
+	case holidaysTab:
+		return m.holidaysKey(key)
 	}
-	return m.timeOffKey(key)
+	return m.monthKey(key)
 }
 
 func (m Model) teamKey(key string) (tea.Model, tea.Cmd) {
@@ -97,8 +107,13 @@ func (m Model) selectedWorker() (config.Worker, bool) {
 }
 
 func (m Model) rows() int {
-	if m.tab == teamTab {
+	switch m.tab {
+	case teamTab:
 		return len(m.cfg.Workers)
+	case timeOffTab:
+		return len(m.timeOff.Entries)
+	case holidaysTab:
+		return len(m.holidays.entries)
 	}
-	return len(m.timeOff.Entries)
+	return 0
 }

@@ -69,19 +69,33 @@ func (m Model) handleStep(msg tea.Msg) (tea.Model, tea.Cmd, bool) {
 	case savedMsg:
 		next, cmd := m.saved(msg)
 		return next, cmd, true
-	case statusMsg:
-		m.status, m.failed = msg.text, msg.failed
-		return m.reopenInit(), nil, true
 	case initMsg:
 		next, cmd := m.proposeInit(msg.header)
 		return next, cmd, true
 	case endMsg:
 		next, cmd := m.proposeEnd(msg)
 		return next, cmd, true
-	case openDatesMsg:
-		return m.openDates(msg.worker), nil, true
 	}
-	return m, nil, false
+	next, ok := m.handleState(msg)
+	return next, nil, ok
+}
+
+// handleState handles the messages that only change what the screen shows.
+func (m Model) handleState(msg tea.Msg) (Model, bool) {
+	switch msg := msg.(type) {
+	case statusMsg:
+		m.status, m.failed = msg.text, msg.failed
+		return m.reopenInit(), true
+	case openDatesMsg:
+		return m.openDates(msg.worker), true
+	case reloadMsg:
+		return m.reloaded(), true
+	case monthMsg:
+		m.month.start = msg.start
+		m.month = m.month.build(m.deps.Files, m.cfg)
+		return m, true
+	}
+	return m, false
 }
 
 func (m Model) openDates(w config.Worker) Model {
@@ -136,4 +150,11 @@ func (m Model) reopenInit() Model {
 func (m Model) proposeEnd(msg endMsg) (tea.Model, tea.Cmd) {
 	files := m.deps.Files
 	return m, propose("", func() (store.Change, error) { return files.EndWorker(msg.name, msg.end) })
+}
+
+func (m Model) reloaded() Model {
+	if err := m.reload(); err != nil {
+		m.status, m.failed = err.Error(), true
+	}
+	return m
 }

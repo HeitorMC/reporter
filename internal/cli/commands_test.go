@@ -143,7 +143,7 @@ func TestNoArgumentsInATerminalOpensTheTUI(t *testing.T) {
 		t.Fatalf("TUI opened %d times", len(r.tuiRuns))
 	}
 	deps := r.tuiRuns[0]
-	if deps.Files.Config != "config.yml" || !deps.Today.Equal(calendar.Date(2026, time.September, 30)) || deps.ReaderModel != DefaultModel {
+	if deps.Files.Config != "config.yml" || !deps.Today.Equal(calendar.Date(2026, time.September, 30)) || deps.Model != DefaultModel {
 		t.Errorf("deps = %+v", deps)
 	}
 }

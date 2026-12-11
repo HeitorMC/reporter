@@ -1,0 +1,28 @@
+Acme Software - Kooick
+March 2027
+
+
+Hours Worked Report
+
+Name                                           Worked days        Worked Hours
+
+João                                                         22                   176
+
+Lucas                                                        22                   176
+
+Marina                                                       17                   136
+
+
+
+
+Hours Off Report
+
+Name                     Description                          Days        Hours
+
+João                     Sexta-feira Santa (26/mar)                   1             8
+
+Lucas                    Sexta-feira Santa (26/mar)                   1             8
+
+Marina                   PTO (15/mar - 19/mar)                        6            48
+                         Sexta-feira Santa (26/mar)
+

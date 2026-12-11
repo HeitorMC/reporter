@@ -2,7 +2,9 @@ package tui
 
 import (
 	"context"
+	"io"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -12,17 +14,35 @@ import (
 
 	"reporter/internal/calendar"
 	"reporter/internal/config"
+	"reporter/internal/holidays"
 	"reporter/internal/intake"
+	"reporter/internal/report"
 	"reporter/internal/store"
 )
 
 // screen drives a Model the way the Bubble Tea program would, with every
 // command run right away.
 type screen struct {
-	t      *testing.T
-	model  tea.Model
-	quit   bool
-	reader *scriptedReader
+	t       *testing.T
+	model   tea.Model
+	quit    bool
+	reader  *scriptedReader
+	fetcher *cannedFetcher
+	written []string
+	opened  []string
+}
+
+// cannedFetcher answers every place with the same holidays and records the
+// places it was asked about.
+type cannedFetcher struct {
+	answer holidays.Answer
+	asked  []string
+	noKey  bool
+}
+
+func (f *cannedFetcher) Fetch(_ context.Context, _ int, state, city string) (holidays.Answer, error) {
+	f.asked = append(f.asked, state+"/"+city)
+	return f.answer, nil
 }
 
 // scriptedReader stands in for the model reader.
@@ -44,12 +64,16 @@ func newScreen(t *testing.T, files map[string]string) *screen {
 	t.Helper()
 	t.Chdir(t.TempDir())
 	for name, content := range files {
+		if err := os.MkdirAll(filepath.Dir(name), 0o755); err != nil {
+			t.Fatal(err)
+		}
 		if err := os.WriteFile(name, []byte(content), 0o644); err != nil {
 			t.Fatal(err)
 		}
 	}
-	s := &screen{t: t, reader: &scriptedReader{}}
-	m, err := New(Deps{Context: t.Context(), Files: store.InDir("."), Today: today, NewReader: s.newReader, ReaderModel: "test-model"})
+	s := &screen{t: t, reader: &scriptedReader{}, fetcher: &cannedFetcher{}}
+	m, err := New(Deps{Context: t.Context(), Files: store.InDir("."), Today: today, NewReader: s.newReader, NewFetcher: s.newFetcher,
+		Model: "test-model", WritePDF: s.writePDF, Open: s.open, Now: func() time.Time { return today }})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -63,6 +87,23 @@ func (s *screen) newReader(model string) (intake.Reader, error) {
 	}
 	s.reader.result.ReadBy = model
 	return s.reader, nil
+}
+
+func (s *screen) newFetcher(string, io.Writer) (holidays.Fetcher, error) {
+	if s.fetcher.noKey {
+		return nil, errNoKey
+	}
+	return s.fetcher, nil
+}
+
+func (s *screen) writePDF(path string, _ report.Report, _ config.Config) error {
+	s.written = append(s.written, path)
+	return nil
+}
+
+func (s *screen) open(path string) error {
+	s.opened = append(s.opened, path)
+	return nil
 }
 
 type noKeyError struct{}
