@@ -1,0 +1,27 @@
+Acme Software - Kooick
+March 2027
+
+Hours Worked Report
+┌──────────────┬─────────────┬──────────────┐
+│ Name         │ Worked days │ Worked Hours │
+├──────────────┼─────────────┼──────────────┤
+│ João Lima    │          22 │          176 │
+├──────────────┼─────────────┼──────────────┤
+│ Lucas Prado  │          17 │          136 │
+├──────────────┼─────────────┼──────────────┤
+│ Marina Costa │          17 │          136 │
+└──────────────┴─────────────┴──────────────┘
+
+Hours Off Report
+┌──────────────┬────────────────────────────┬──────┬───────┐
+│ Name         │ Description                │ Days │ Hours │
+├──────────────┼────────────────────────────┼──────┼───────┤
+│ João Lima    │ Sexta-feira Santa (26/mar) │    1 │     8 │
+├──────────────┼────────────────────────────┼──────┼───────┤
+│ Lucas Prado  │ Sexta-feira Santa (26/mar) │    1 │     8 │
+├──────────────┼────────────────────────────┼──────┼───────┤
+│ Marina Costa │ PTO (15/mar - 19/mar)      │    6 │    48 │
+│              │ Sexta-feira Santa (26/mar) │      │       │
+└──────────────┴────────────────────────────┴──────┴───────┘
+
+Warning: holidays/2027.yml not found, so only national holidays count. Run report holidays fetch 2027 to add state and city holidays.

@@ -13,6 +13,7 @@ import (
 	"reporter/internal/holidays"
 	"reporter/internal/preview"
 	"reporter/internal/report"
+	"reporter/internal/store"
 )
 
 var errNeedsTerminal = errors.New("can't ask before writing the PDF because stdin is not a terminal; use -y to write it, or --dry-run to only preview")
@@ -39,6 +40,9 @@ func (a App) runReport(o options) error {
 	cfg, err := config.LoadConfig(o.configPath)
 	if err != nil {
 		return err
+	}
+	if len(cfg.Workers) == 0 {
+		return fmt.Errorf(`%s has no workers yet; add one with report worker add "<name>" --state <UF> --city <city>`, o.configPath)
 	}
 	month := o.monthOr(a.Now().In(cfg.Location))
 	local, warnings, err := loadLocalHolidays(o.holidaysDir, month.Year())
@@ -80,7 +84,8 @@ func (a App) buildReport(run monthRun) (report.Report, error) {
 	}
 	missing := report.Unanswered(in)
 	if len(missing) > 0 && a.Interactive && !run.opts.yes && !run.opts.dryRun {
-		if err := a.askPontos(run.opts.timeOffPath, missing); err != nil {
+		files := store.Files{Config: run.opts.configPath, TimeOff: run.opts.timeOffPath, HolidaysDir: run.opts.holidaysDir}
+		if err := a.askPontos(files, missing); err != nil {
 			return report.Report{}, err
 		}
 		if in, err = run.input(); err != nil {

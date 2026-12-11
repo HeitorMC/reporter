@@ -56,8 +56,10 @@ func (a App) Run(ctx context.Context, args []string) int {
 }
 
 func (a App) dispatch(ctx context.Context, args []string) error {
-	if len(args) > 0 && args[0] == "holidays" {
-		return a.runHolidays(ctx, args[1:])
+	if len(args) > 0 {
+		if run, ok := a.subcommands(ctx)[args[0]]; ok {
+			return run(args[1:])
+		}
 	}
 	opts, err := parseArgs(args)
 	if errors.Is(err, flag.ErrHelp) {
@@ -68,4 +70,13 @@ func (a App) dispatch(ctx context.Context, args []string) error {
 		return usageError{err}
 	}
 	return a.runReport(opts)
+}
+
+func (a App) subcommands(ctx context.Context) map[string]func([]string) error {
+	return map[string]func([]string) error{
+		"holidays": func(args []string) error { return a.runHolidays(ctx, args) },
+		"init":     a.runInit,
+		"worker":   a.runWorker,
+		"off":      a.runOff,
+	}
 }

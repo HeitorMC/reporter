@@ -10,11 +10,15 @@ import (
 )
 
 const usage = `Usage: report [YYYY-MM] [flags]
+       report init [DIR] --title TEXT --file-name NAME
+       report worker add|end|list
+       report off add|list|remove
        report holidays fetch [YYYY] [flags]
 
 Builds the hours worked report for a month (the current month by default),
-shows it, and asks before writing the PDF. Run report holidays fetch -h for
-the holiday fetch.
+shows it, and asks before writing the PDF. The other commands set up a
+client, change the team and the time off, and fetch state and city
+holidays; add -h to any of them for its help.
 
 Flags:
   --dry-run            show the report and write nothing

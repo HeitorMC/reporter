@@ -361,3 +361,36 @@ func writeFile(t *testing.T, path, content string) {
 		t.Fatal(err)
 	}
 }
+
+func TestE2EBuildsAClientWithCommandsOnly(t *testing.T) {
+	dir := t.TempDir()
+	steps := [][]string{
+		{"init", "--title", "Acme Software - Kooick", "--file-name", "Kooick", "-y"},
+		{"worker", "add", "Marina Costa", "--state", "BA", "--city", "Salvador", "-y"},
+		{"worker", "add", "João Lima", "--state", "RN", "--city", "Natal", "-y"},
+		{"worker", "add", "Lucas Prado", "--state", "RN", "--city", "Natal", "--start", "2027-03-08", "-y"},
+		{"off", "add", "Marina Costa", "2027-03-15", "2027-03-19", "-y"},
+	}
+	for _, args := range steps {
+		if got := runReport(t, dir, "", args...); got.code != 0 {
+			t.Fatalf("%q: exit %d, stderr %q", args, got.code, got.stderr)
+		}
+	}
+	got := runReport(t, dir, "", "2027-03", "--dry-run")
+	want := readFile(t, filepath.Join("testdata", "commands-march-dry-run.txt"))
+	if got.code != 0 || got.stdout != want {
+		t.Errorf("exit %d, stderr %q, stdout:\n%s\nwant:\n%s", got.code, got.stderr, got.stdout, want)
+	}
+}
+
+func TestE2EAsksBeforeWritingAChange(t *testing.T) {
+	dir := t.TempDir()
+	got := runInTerminal(t, dir, "n\n", "init", "--title", "Kooick", "--file-name", "Kooick")
+	if _, err := os.Stat(filepath.Join(dir, "config.yml")); !errors.Is(err, os.ErrNotExist) || !strings.Contains(got.stdout, "Nothing written.") {
+		t.Fatalf("config.yml written after n, or no notice; stdout:\n%s", got.stdout)
+	}
+	got = runInTerminal(t, dir, "y\n", "init", "--title", "Kooick", "--file-name", "Kooick")
+	if got.code != 0 || !strings.Contains(got.stdout, "Write config.yml? [y/N]") || !strings.Contains(readFile(t, filepath.Join(dir, "config.yml")), "file_name: Kooick") {
+		t.Errorf("exit %d, stdout:\n%s", got.code, got.stdout)
+	}
+}

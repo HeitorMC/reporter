@@ -4,11 +4,7 @@ package report
 
 import (
 	"iter"
-	"slices"
 	"time"
-
-	"golang.org/x/text/collate"
-	"golang.org/x/text/language"
 
 	"reporter/internal/calendar"
 	"reporter/internal/config"
@@ -64,7 +60,7 @@ func Build(in Input) (Report, error) {
 	}
 	rules := newDayOffRules(in.National, in.Local, in.TimeOff)
 	r := Report{Month: in.Month}
-	for _, w := range sortedByName(in.Workers) {
+	for _, w := range config.SortedByName(in.Workers) {
 		r.addWorker(w, in, rules)
 	}
 	return r, nil
@@ -100,15 +96,4 @@ func weekdays(first time.Time) iter.Seq[time.Time] {
 			}
 		}
 	}
-}
-
-// sortedByName sorts the way a Brazilian reader expects, so "Álvaro" comes
-// before "Ana" instead of after "Zé".
-func sortedByName(workers []config.Worker) []config.Worker {
-	collator := collate.New(language.BrazilianPortuguese)
-	sorted := slices.Clone(workers)
-	slices.SortStableFunc(sorted, func(a, b config.Worker) int {
-		return collator.CompareString(a.Name, b.Name)
-	})
-	return sorted
 }

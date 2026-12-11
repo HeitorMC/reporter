@@ -59,3 +59,4 @@ Regenerate this table from the files rather than editing it by hand:
 | 2026-12-06 | [Fetch only holidays set by law](./202612061441-fetch-only-holidays-set-by-law.md) | Accepted |
 | 2026-12-07 | [List time off as one line per period](./202612071255-list-time-off-as-one-line-per-period.md) | Accepted |
 | 2026-12-08 | [Skip ponto questions when everyone is off](./202612081635-skip-ponto-questions-when-everyone-is-off.md) | Accepted |
+| 2026-12-11 | [Write data files through one store, proposing before applying](./202612111628-write-data-files-through-one-store-proposing-before-applying.md) | Accepted |
