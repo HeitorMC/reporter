@@ -54,7 +54,7 @@ Which weekdays are holidays, and for whom.
 **Contracts:** `report holidays fetch [YYYY] [--force] [--model] [--trace DIR]` (a JSON trace per place: research, raw answer, normalized entries, kept, dropped with reason codes; `traces/` is gitignored); Ollama Cloud `/api/chat`, `/api/web_search`, `/api/web_fetch` with `OLLAMA_API_KEY` from the environment or a gitignored `.env`; `REPORT_OLLAMA_URL` overrides the base URL.
 **Who acts:** the report author, once a year and when a worker in a new city joins. The author reviews the file before the report uses it.
 **Is not:** called during a monthly report (`monthly-report` reads the reviewed file). Not national holidays (`national-holidays`). Not decree days off; one the team takes goes in `time-off`.
-**Lives in:** `internal/store/` (removing one holiday by hand), `internal/holidays/` (file; research and answer steps; `Normalize`, which maps the model's own field names, dates and labels to ours; checks with reason codes), `internal/ollama/` (HTTP client), `internal/cli/fetch.go`, `holidays/` (gitignored), `holidays.example.yml`.
+**Lives in:** `internal/store/` (removing one holiday by hand), `internal/tui/` (Holidays tab: fetch after asking, open a source, remove), `internal/holidays/` (file; `Updater`, the fetch loop the command and the interface share; research and answer steps; `Normalize`, which maps the model's own field names, dates and labels to ours; checks with reason codes), `internal/ollama/` (HTTP client), `internal/cli/fetch.go`, `holidays/` (gitignored), `holidays.example.yml`.
 **Decisions:** 202611292322-fetch-local-holidays-once-a-year-into-a-reviewed-file (offline reports) · 202611292323-use-ollama-cloud-for-the-holiday-fetch (provider) · 202612061439-research-with-tools-then-answer-in-forced-json (two steps) · 202612061440-use-glm-5-4-as-the-default-holiday-model (default model) · 202612061441-fetch-only-holidays-set-by-law (no decree days) · 202612011500-keep-worker-data-out-of-git (the file isn't committed) · 202612111628-write-data-files-through-one-store-proposing-before-applying (the store removes entries; the fetch still writes the whole file).
 **State:** built. The fetch saves after each place; entries that fail the checks are dropped with a note, and a place whose entries were all dropped isn't saved, so the next fetch retries it. Live runs with `gpt-oss:120b` led to the two-step design. A live run with `glm-5.4` on 2026-12-06 returned Curitiba's two city holidays by law (04/jun, 08/sep) in 59 seconds.
 
@@ -70,7 +70,7 @@ The monthly report: the numbers, the preview and the PDF.
 **Contracts:** `report [YYYY-MM]`; with no month, the current month from the system clock.
 **Who acts:** the report author.
 **Is not:** how the result is shown (`report-preview`, `report-pdf`). It doesn't decide which days are holidays (`national-holidays`, `local-holidays`).
-**Lives in:** `internal/report/`, `internal/cli/`, `cmd/report/`.
+**Lives in:** `internal/report/`, `internal/month/` (loads a month's time off and holidays for the command line and the interface), `internal/cli/`, `cmd/report/`.
 **Decisions:** 202611292320-build-the-report-as-a-go-cli (CLI, current month by default) · 202612071255-list-time-off-as-one-line-per-period (periods cover holidays) · 202612081635-skip-ponto-questions-when-everyone-is-off (no question when everyone is off).
 **State:** built. A test reproduces September 2026 (21, 21, 21 and 19 days). Refuses to build while a ponto facultativo in the month has no answer, unless everyone on the team that day already has time off.
 
@@ -79,11 +79,11 @@ The monthly report: the numbers, the preview and the PDF.
 **One line:** the report drawn in the terminal, with a prompt to write the PDF, quit, or edit time off.
 **Language:** preview, dry run, confirm.
 **Owns:** the terminal tables and the `[Y/n/e]` prompt. Nothing is written before the author confirms.
-**Contracts:** `report`, `report --dry-run`, `report -y`.
+**Contracts:** `report YYYY-MM`, `report --dry-run`, `report -y`; the Month tab of the full-screen interface (`report` alone in a terminal), which asks about each ponto facultativo with y or n, shows the same preview, and moves between months with `[`, `]` or `m`.
 **Who acts:** the report author.
 **Is not:** the PDF (`report-pdf`), or the numbers (`monthly-report`).
-**Lives in:** `internal/preview/`, `internal/cli/`.
-**Decisions:** none yet.
+**Lives in:** `internal/preview/` (drawn with Lip Gloss v2), `internal/cli/`, `internal/tui/` (Month tab).
+**Decisions:** 202612111916-open-a-tui-when-report-runs-alone-in-a-terminal (full-screen interface).
 **State:** built. Without a terminal it needs `-y` or `--dry-run`; it asks about pontos facultativos only when it may write files.
 
 ## report-pdf
@@ -91,7 +91,7 @@ The monthly report: the numbers, the preview and the PDF.
 **One line:** the one-page A4 PDF sent to the boss, matching the Google Docs layout.
 **Language:** PDF, `YYYY-MM_Globex.pdf`.
 **Owns:** the layout: bold title, month, two bordered tables with numbers aligned right, in Arial or the embedded Liberation Sans fallback.
-**Contracts:** writes `YYYY-MM_Globex.pdf`; `--open` opens it with `xdg-open`.
+**Contracts:** writes `YYYY-MM_Globex.pdf`; `--open` opens it with `xdg-open`; in the Month tab, `w` writes it and `o` writes and opens it.
 **Who acts:** the report author.
 **Is not:** sending the PDF anywhere. The author emails it.
 **Lives in:** `internal/pdf/` (Liberation Sans and its license in `internal/pdf/fonts/`), `cmd/report/`.

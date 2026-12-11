@@ -105,6 +105,7 @@ func (a App) runTUI(ctx context.Context) error {
 	now := a.Now().In(location)
 	return a.TUI(tui.Deps{
 		Context: ctx, Files: files, Today: calendar.Date(now.Year(), now.Month(), now.Day()),
-		NewReader: a.NewReader, ReaderModel: DefaultModel,
+		NewReader: a.NewReader, NewFetcher: a.NewFetcher, Model: DefaultModel,
+		WritePDF: a.WritePDF, Open: a.Open, Now: a.Now,
 	})
 }

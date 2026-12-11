@@ -515,3 +515,15 @@ func TestE2ETUIPicksDaysOnTheCalendar(t *testing.T) {
 		t.Errorf("time_off.yml:\n%s", got)
 	}
 }
+
+func TestE2ETUIGoesFromAnEmptyFolderToAPDF(t *testing.T) {
+	dir := t.TempDir()
+	runTUI(t, dir, "Acme Software - Kooick\r", "Kooick\r", "y",
+		"a", "3 workers. João and Lucas from Natal RN, Marina from Salvador BA\r", "y",
+		"2", "a", "marina off 2027-03-15 to 2027-03-19\r", "y",
+		"4", "m", "2027-03\r", "w", "q")
+	got := poppler(t, "pdftotext", "-layout", filepath.Join(dir, "2027-03_Kooick.pdf"), "-")
+	if want := readFile(t, filepath.Join("testdata", "tui-march-pdf.txt")); got != want {
+		t.Errorf("PDF text:\n%s\nwant:\n%s", got, want)
+	}
+}

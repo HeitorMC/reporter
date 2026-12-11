@@ -3,14 +3,13 @@ package cli
 import (
 	"errors"
 	"fmt"
-	"io/fs"
 	"path/filepath"
 	"strings"
 	"time"
 
-	"reporter/internal/calendar"
 	"reporter/internal/config"
 	"reporter/internal/holidays"
+	"reporter/internal/month"
 	"reporter/internal/preview"
 	"reporter/internal/report"
 	"reporter/internal/store"
@@ -44,12 +43,12 @@ func (a App) runReport(o options) error {
 	if len(cfg.Workers) == 0 {
 		return fmt.Errorf(`%s has no workers yet; add one with report worker add "<name>" --state <UF> --city <city>`, o.configPath)
 	}
-	month := o.monthOr(a.Now().In(cfg.Location))
-	local, warnings, err := loadLocalHolidays(o.holidaysDir, month.Year())
+	monthStart := o.monthOr(a.Now().In(cfg.Location))
+	local, warnings, err := month.Holidays(o.holidaysDir, monthStart.Year())
 	if err != nil {
 		return err
 	}
-	return a.previewUntilDone(monthRun{opts: o, cfg: cfg, month: month, local: local, warnings: warnings})
+	return a.previewUntilDone(monthRun{opts: o, cfg: cfg, month: monthStart, local: local, warnings: warnings})
 }
 
 func (a App) previewUntilDone(run monthRun) error {
@@ -139,29 +138,9 @@ func (a App) write(run monthRun, r report.Report) error {
 }
 
 func (run monthRun) input() (report.Input, error) {
-	timeOff, err := config.LoadTimeOff(run.opts.timeOffPath, run.cfg.Workers)
-	if err != nil {
-		return report.Input{}, err
-	}
-	return report.Input{
-		Month: run.month, HoursPerDay: run.cfg.HoursPerDay, Workers: run.cfg.Workers,
-		TimeOff: timeOff, National: calendar.National(run.month.Year()), Local: run.local,
-	}, nil
+	return month.Input(run.cfg, run.opts.timeOffPath, run.local, run.month)
 }
 
-// pdfName is the file name the hand-made reports used: 2026-09_Globex.pdf.
 func (run monthRun) pdfName() string {
-	return fmt.Sprintf("%s_%s.pdf", run.month.Format("2006-01"), run.cfg.FileName)
-}
-
-// loadLocalHolidays treats a missing holidays file as a warning: the report
-// still works with national holidays only.
-func loadLocalHolidays(dir string, year int) (holidays.File, []string, error) {
-	f, err := holidays.Load(dir, year)
-	if errors.Is(err, fs.ErrNotExist) {
-		warning := fmt.Sprintf("%s not found, so only national holidays count. Run report holidays fetch %d to add state and city holidays.",
-			holidays.Path(dir, year), year)
-		return holidays.File{}, []string{warning}, nil
-	}
-	return f, nil, err
+	return month.PDFName(run.month, run.cfg)
 }

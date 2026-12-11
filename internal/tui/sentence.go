@@ -64,12 +64,12 @@ func (d sentenceDialog) read() (dialog, tea.Cmd) {
 		return nil, proposeResult(d.deps.Files, r)
 	}
 	d.problems = r.Problems
-	reader, err := d.deps.NewReader(d.deps.ReaderModel)
+	reader, err := d.deps.NewReader(d.deps.Model)
 	if err != nil {
-		d.note = "Rewrite those parts. With OLLAMA_API_KEY set, " + d.deps.ReaderModel + " would read it."
+		d.note = "Rewrite those parts. With OLLAMA_API_KEY set, " + d.deps.Model + " would read it."
 		return d, nil
 	}
-	d.note = "Asking " + d.deps.ReaderModel + " to read it."
+	d.note = "Asking " + d.deps.Model + " to read it."
 	return d, askModel(d.deps.Context, reader, text, d.team, d.deps.Today)
 }
 
@@ -85,7 +85,7 @@ func (d sentenceDialog) modelRead(msg modelReadMsg) (dialog, tea.Cmd) {
 	case msg.err != nil:
 		d.note = msg.err.Error()
 	case !msg.result.Understood():
-		d.problems, d.note = msg.result.Problems, d.deps.ReaderModel+" couldn't read those parts either."
+		d.problems, d.note = msg.result.Problems, d.deps.Model+" couldn't read those parts either."
 	default:
 		return nil, proposeResult(d.deps.Files, msg.result)
 	}

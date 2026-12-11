@@ -7,13 +7,16 @@ package tui
 import (
 	"context"
 	"errors"
+	"io"
 	"io/fs"
 	"time"
 
 	tea "charm.land/bubbletea/v2"
 
 	"reporter/internal/config"
+	"reporter/internal/holidays"
 	"reporter/internal/intake"
+	"reporter/internal/report"
 	"reporter/internal/store"
 )
 
@@ -25,8 +28,15 @@ type Deps struct {
 	// NewReader makes the model reader for text the grammar can't read; it
 	// fails without an API key.
 	NewReader func(model string) (intake.Reader, error)
-	// ReaderModel is the model NewReader is asked for.
-	ReaderModel string
+	// NewFetcher makes the holiday fetcher; it fails without an API key.
+	NewFetcher func(model string, progress io.Writer) (holidays.Fetcher, error)
+	// Model is the Ollama model both of them use.
+	Model string
+	// WritePDF writes a month's report.
+	WritePDF func(path string, r report.Report, cfg config.Config) error
+	// Open shows a written PDF or a holiday's source page.
+	Open func(path string) error
+	Now  func() time.Time
 }
 
 type tab int
@@ -34,7 +44,11 @@ type tab int
 const (
 	teamTab tab = iota
 	timeOffTab
+	holidaysTab
+	monthTab
 )
+
+var tabNames = []string{"Team", "Time off", "Holidays", "Month"}
 
 // Model is the whole screen.
 type Model struct {
@@ -47,7 +61,9 @@ type Model struct {
 	status  string
 	failed  bool
 	// loaded is false until the folder has a config.yml.
-	loaded bool
+	loaded   bool
+	holidays holidaysView
+	month    monthView
 }
 
 // dialog has the keyboard while it's open. Returning a nil dialog closes it.
@@ -59,7 +75,7 @@ type dialog interface {
 // New loads the client folder. A folder without config.yml opens on the
 // questions that start a client.
 func New(deps Deps) (Model, error) {
-	m := Model{deps: deps}
+	m := Model{deps: deps, holidays: holidaysView{year: deps.Today.Year()}, month: monthView{start: firstOfMonth(deps.Today)}}
 	err := m.reload()
 	if errors.Is(err, fs.ErrNotExist) {
 		m.dialog = newInitDialog()
@@ -78,6 +94,8 @@ func (m *Model) reload() error {
 		return err
 	}
 	m.cfg, m.timeOff, m.loaded = cfg, timeOff, true
+	m.holidays = m.holidays.load(m.deps.Files.HolidaysDir, cfg.Workers)
+	m.month = m.month.build(m.deps.Files, cfg)
 	m.cursor = min(m.cursor, max(m.rows()-1, 0))
 	return nil
 }
