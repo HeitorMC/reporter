@@ -9,39 +9,44 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/charmbracelet/lipgloss"
-	"github.com/charmbracelet/lipgloss/table"
+	"charm.land/lipgloss/v2"
+	"charm.land/lipgloss/v2/table"
 
 	"reporter/internal/report"
 )
 
 // Render writes the title, the month, both tables and then each warning.
+// lipgloss.Fprint drops the styling when w isn't a terminal.
 func Render(w io.Writer, r report.Report, title string, warnings []string) error {
-	style := lipgloss.NewRenderer(w)
-	var out strings.Builder
-	fmt.Fprintf(&out, "%s\n%s\n\n", style.NewStyle().Bold(true).Render(title), r.Month.Format("January 2006"))
-	fmt.Fprintf(&out, "Hours Worked Report\n%s\n\n", workedTable(style, r.Worked))
-	fmt.Fprintf(&out, "Hours Off Report\n%s\n", offTable(style, r.Off))
-	for _, warning := range warnings {
-		fmt.Fprintf(&out, "\nWarning: %s\n", warning)
-	}
-	_, err := io.WriteString(w, out.String())
+	_, err := lipgloss.Fprint(w, String(r, title, warnings))
 	return err
 }
 
-func workedTable(style *lipgloss.Renderer, rows []report.WorkedRow) string {
-	t := newTable(style, []int{1, 2}, "Name", "Worked days", "Worked Hours")
+// String is the preview with its styling, for a screen that draws it itself.
+func String(r report.Report, title string, warnings []string) string {
+	var out strings.Builder
+	fmt.Fprintf(&out, "%s\n%s\n\n", lipgloss.NewStyle().Bold(true).Render(title), r.Month.Format("January 2006"))
+	fmt.Fprintf(&out, "Hours Worked Report\n%s\n\n", workedTable(r.Worked))
+	fmt.Fprintf(&out, "Hours Off Report\n%s\n", offTable(r.Off))
+	for _, warning := range warnings {
+		fmt.Fprintf(&out, "\nWarning: %s\n", warning)
+	}
+	return out.String()
+}
+
+func workedTable(rows []report.WorkedRow) string {
+	t := newTable([]int{1, 2}, "Name", "Worked days", "Worked Hours")
 	for _, row := range rows {
 		t.Row(row.Name, strconv.Itoa(row.Days), strconv.Itoa(row.Hours))
 	}
 	return t.Render()
 }
 
-func offTable(style *lipgloss.Renderer, rows []report.OffRow) string {
+func offTable(rows []report.OffRow) string {
 	if len(rows) == 0 {
 		return "No hours off this month."
 	}
-	t := newTable(style, []int{2, 3}, "Name", "Description", "Days", "Hours")
+	t := newTable([]int{2, 3}, "Name", "Description", "Days", "Hours")
 	for _, row := range rows {
 		t.Row(row.Name, strings.Join(row.Reasons, "\n"), strconv.Itoa(row.Days), strconv.Itoa(row.Hours))
 	}
@@ -50,8 +55,8 @@ func offTable(style *lipgloss.Renderer, rows []report.OffRow) string {
 
 // newTable makes a bordered table whose numberColumns are aligned right, like
 // the PDF.
-func newTable(style *lipgloss.Renderer, numberColumns []int, headers ...string) *table.Table {
-	cell := style.NewStyle().Padding(0, 1)
+func newTable(numberColumns []int, headers ...string) *table.Table {
+	cell := lipgloss.NewStyle().Padding(0, 1)
 	return table.New().
 		Border(lipgloss.NormalBorder()).
 		BorderRow(true).

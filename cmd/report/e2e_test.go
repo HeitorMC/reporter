@@ -19,6 +19,7 @@ import (
 	"strings"
 	"sync/atomic"
 	"testing"
+	"time"
 )
 
 var binary string
@@ -448,5 +449,69 @@ func TestE2EIntakeWithoutAKeyWritesNothing(t *testing.T) {
 	got := run(t, cmd, dir, "")
 	if got.code != 1 || !strings.Contains(got.stdout, "The grammar couldn't read:") || readFile(t, filepath.Join(dir, "time_off.yml")) != before {
 		t.Errorf("exit %d, stdout %q, stderr %q", got.code, got.stdout, got.stderr)
+	}
+}
+
+// runTUI runs the binary with no arguments under script(1), so it opens the
+// full-screen interface, and types each step after a pause: the interface
+// handles a step's result before the next keys should arrive.
+func runTUI(t *testing.T, dir string, steps ...string) {
+	t.Helper()
+	if _, err := exec.LookPath("script"); err != nil {
+		t.Skip("script(1) is not installed, so there's no way to fake a terminal")
+	}
+	cmd := exec.Command("script", "-qec", binary, "/dev/null")
+	cmd.Dir, cmd.Env = dir, ollamaEnv()
+	stdin, err := cmd.StdinPipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out bytes.Buffer
+	cmd.Stdout, cmd.Stderr = &out, &out
+	if err := cmd.Start(); err != nil {
+		t.Fatal(err)
+	}
+	for _, step := range steps {
+		time.Sleep(400 * time.Millisecond)
+		io.WriteString(stdin, step)
+	}
+	finishTUI(t, cmd, stdin, &out)
+}
+
+func finishTUI(t *testing.T, cmd *exec.Cmd, stdin io.Closer, out *bytes.Buffer) {
+	t.Helper()
+	done := make(chan error, 1)
+	go func() { done <- cmd.Wait() }()
+	select {
+	case err := <-done:
+		if err != nil {
+			t.Fatalf("report: %v\n%s", err, out)
+		}
+	case <-time.After(10 * time.Second):
+		cmd.Process.Kill()
+		t.Fatalf("the TUI didn't quit; output:\n%s", out)
+	}
+	stdin.Close()
+}
+
+func TestE2ETUIStartsAClientAndAddsTheTeam(t *testing.T) {
+	dir := t.TempDir()
+	runTUI(t, dir, "Acme Software - Kooick\r", "Kooick\r", "y", "a",
+		"3 workers. João and Lucas from Natal RN, Marina from Salvador BA\r", "y", "q")
+	want := readFile(t, filepath.Join("testdata", "tui-kooick-config.yml"))
+	if got := readFile(t, filepath.Join(dir, "config.yml")); got != want {
+		t.Errorf("config.yml =\n%s\nwant\n%s", got, want)
+	}
+}
+
+func TestE2ETUIPicksDaysOnTheCalendar(t *testing.T) {
+	dir := t.TempDir()
+	writeFile(t, filepath.Join(dir, "config.yml"), readFile(t, filepath.Join("testdata", "tui-kooick-config.yml")))
+	// Time off tab, new days for the first worker (João), the calendar, then
+	// space on today and on a week later.
+	runTUI(t, dir, "\t", "n", "\r", "\t", " ", "\x1b[B", " ", "\r", "\r", "y", "q")
+	got := readFile(t, filepath.Join(dir, "time_off.yml"))
+	if !strings.Contains(got, "worker: João\n    from: ") || !strings.Contains(got, "label: PTO") {
+		t.Errorf("time_off.yml:\n%s", got)
 	}
 }

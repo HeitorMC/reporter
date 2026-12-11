@@ -11,10 +11,13 @@ import (
 	"io"
 	"time"
 
+	"reporter/internal/calendar"
 	"reporter/internal/config"
 	"reporter/internal/holidays"
 	"reporter/internal/intake"
 	"reporter/internal/report"
+	"reporter/internal/store"
+	"reporter/internal/tui"
 )
 
 // App is the report command with its dependencies. Every field must be set.
@@ -39,6 +42,8 @@ type App struct {
 	// NewReader makes the model reader for text the grammar can't read. It
 	// fails when there's no API key, before any request is made.
 	NewReader func(model string) (intake.Reader, error)
+	// TUI runs the full-screen interface until the person quits.
+	TUI func(deps tui.Deps) error
 }
 
 // usageError is a mistake on the command line, which exits with code 2.
@@ -60,6 +65,9 @@ func (a App) Run(ctx context.Context, args []string) int {
 }
 
 func (a App) dispatch(ctx context.Context, args []string) error {
+	if len(args) == 0 && a.Interactive {
+		return a.runTUI(ctx)
+	}
 	if len(args) > 0 {
 		if run, ok := a.subcommands(ctx)[args[0]]; ok {
 			return run(args[1:])
@@ -84,4 +92,19 @@ func (a App) subcommands(ctx context.Context) map[string]func([]string) error {
 		"off":      a.runOff,
 		"intake":   func(args []string) error { return a.runIntake(ctx, args) },
 	}
+}
+
+// runTUI opens the full-screen interface on the client folder in the current
+// directory (202612111916-open-a-tui-when-report-runs-alone-in-a-terminal).
+func (a App) runTUI(ctx context.Context) error {
+	files := store.InDir(".")
+	location := time.Local
+	if cfg, err := config.LoadConfig(files.Config); err == nil {
+		location = cfg.Location
+	}
+	now := a.Now().In(location)
+	return a.TUI(tui.Deps{
+		Context: ctx, Files: files, Today: calendar.Date(now.Year(), now.Month(), now.Day()),
+		NewReader: a.NewReader, ReaderModel: DefaultModel,
+	})
 }

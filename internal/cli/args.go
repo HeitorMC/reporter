@@ -9,10 +9,12 @@ import (
 	"reporter/internal/calendar"
 )
 
-const usage = `Usage: report [YYYY-MM] [flags]
+const usage = `Usage: report                    (in a terminal: the full-screen interface)
+       report [YYYY-MM] [flags]
        report init [DIR] --title TEXT --file-name NAME
        report worker add|end|list
        report off add|list|remove
+       report intake TEXT
        report holidays fetch [YYYY] [flags]
 
 Builds the hours worked report for a month (the current month by default),
