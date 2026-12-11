@@ -11,23 +11,23 @@ Who is on the client team, where they live, and the days each of them took off.
 **One line:** the people billed to the client, each with a location and the dates they joined or left the team.
 **Language:** worker, name, state, city, start date, end date.
 **Owns:** the worker list in `config.yml`. Names are unique. Every worker has a state and a city. A worker counts only between their start and end dates. Order in the file doesn't matter: reports sort by name.
-**Contracts:** `config.yml` (`workers:` list), read by `monthly-report` and `local-holidays`.
-**Who acts:** the report author, by editing the file. No permissions.
+**Contracts:** `config.yml` (`workers:` list), read by `monthly-report` and `local-holidays`; `report init`, `report worker add|end|list`. Every write goes through `internal/store`, which shows the change and asks first.
+**Who acts:** the report author, with the commands or by editing the file. No permissions.
 **Is not:** the days a worker took off (`time-off`), or the holidays a location has (`local-holidays`).
-**Lives in:** `config.yml` (gitignored), `config.example.yml`, `internal/config/`.
-**Decisions:** 202611292320-build-the-report-as-a-go-cli (YAML config, no UI) · 202612011500-keep-worker-data-out-of-git (real data stays local).
-**State:** built: loaded and validated in `internal/config/`.
+**Lives in:** `config.yml` (gitignored), `config.example.yml`, `internal/config/` (loading), `internal/store/` (writing), `internal/cli/` (`init`, `worker`).
+**Decisions:** 202611292320-build-the-report-as-a-go-cli (YAML config) · 202612011500-keep-worker-data-out-of-git (real data stays local) · 202612111628-write-data-files-through-one-store-proposing-before-applying (one writer, propose then apply).
+**State:** built: loaded and validated in `internal/config/`, written by `internal/store/`. A config with no workers loads; building a report needs one.
 
 ## time-off
 
 **One line:** days a worker didn't work that no calendar can predict, like PTO.
 **Language:** PTO, day off, label, date range, ponto facultativo off or worked.
 **Owns:** `time_off.yml`. Each entry names a worker from `workers`, a label and one date or a range. Weekends inside a range don't count. It also holds the team's off or worked answer for each ponto facultativo.
-**Contracts:** `time_off.yml`; the `e` key in the preview opens it in `$EDITOR`; the CLI asks for a missing ponto facultativo answer and writes it here.
+**Contracts:** `time_off.yml`; `report off add|list|remove` (entries numbered in file order); the `e` key in the preview opens it in `$EDITOR`; the CLI asks for a missing ponto facultativo answer and writes it here. Every write goes through `internal/store`.
 **Who acts:** the report author, every month.
 **Is not:** holidays, national or local (`national-holidays`, `local-holidays`). It doesn't compute worked days (`monthly-report`).
-**Lives in:** `time_off.yml` (gitignored), `time_off.example.yml`, `internal/config/`.
-**Decisions:** 202612011500-keep-worker-data-out-of-git (real data stays local) · 202612011501-ask-about-each-ponto-facultativo (per-date answers).
+**Lives in:** `time_off.yml` (gitignored), `time_off.example.yml`, `internal/config/` (loading), `internal/store/` (writing), `internal/cli/` (`off`, ponto prompt).
+**Decisions:** 202612011500-keep-worker-data-out-of-git (real data stays local) · 202612011501-ask-about-each-ponto-facultativo (per-date answers) · 202612111628-write-data-files-through-one-store-proposing-before-applying (one writer, propose then apply).
 **State:** built: loading, validation, and the prompt that saves ponto facultativo answers. Only PTO is known as a label. Sick days and other kinds are open.
 
 # Calendar
@@ -54,8 +54,8 @@ Which weekdays are holidays, and for whom.
 **Contracts:** `report holidays fetch [YYYY] [--force] [--model] [--trace DIR]` (a JSON trace per place: research, raw answer, normalized entries, kept, dropped with reason codes; `traces/` is gitignored); Ollama Cloud `/api/chat`, `/api/web_search`, `/api/web_fetch` with `OLLAMA_API_KEY` from the environment or a gitignored `.env`; `REPORT_OLLAMA_URL` overrides the base URL.
 **Who acts:** the report author, once a year and when a worker in a new city joins. The author reviews the file before the report uses it.
 **Is not:** called during a monthly report (`monthly-report` reads the reviewed file). Not national holidays (`national-holidays`). Not decree days off; one the team takes goes in `time-off`.
-**Lives in:** `internal/holidays/` (file; research and answer steps; `Normalize`, which maps the model's own field names, dates and labels to ours; checks with reason codes), `internal/ollama/` (HTTP client), `internal/cli/fetch.go`, `holidays/` (gitignored), `holidays.example.yml`.
-**Decisions:** 202611292322-fetch-local-holidays-once-a-year-into-a-reviewed-file (offline reports) · 202611292323-use-ollama-cloud-for-the-holiday-fetch (provider) · 202612061439-research-with-tools-then-answer-in-forced-json (two steps) · 202612061440-use-glm-5-4-as-the-default-holiday-model (default model) · 202612061441-fetch-only-holidays-set-by-law (no decree days) · 202612011500-keep-worker-data-out-of-git (the file isn't committed).
+**Lives in:** `internal/store/` (removing one holiday by hand), `internal/holidays/` (file; research and answer steps; `Normalize`, which maps the model's own field names, dates and labels to ours; checks with reason codes), `internal/ollama/` (HTTP client), `internal/cli/fetch.go`, `holidays/` (gitignored), `holidays.example.yml`.
+**Decisions:** 202611292322-fetch-local-holidays-once-a-year-into-a-reviewed-file (offline reports) · 202611292323-use-ollama-cloud-for-the-holiday-fetch (provider) · 202612061439-research-with-tools-then-answer-in-forced-json (two steps) · 202612061440-use-glm-5-4-as-the-default-holiday-model (default model) · 202612061441-fetch-only-holidays-set-by-law (no decree days) · 202612011500-keep-worker-data-out-of-git (the file isn't committed) · 202612111628-write-data-files-through-one-store-proposing-before-applying (the store removes entries; the fetch still writes the whole file).
 **State:** built. The fetch saves after each place; entries that fail the checks are dropped with a note, and a place whose entries were all dropped isn't saved, so the next fetch retries it. Live runs with `gpt-oss:120b` led to the two-step design. A live run with `glm-5.4` on 2026-12-06 returned Curitiba's two city holidays by law (04/jun, 08/sep) in 59 seconds.
 
 # Reporting

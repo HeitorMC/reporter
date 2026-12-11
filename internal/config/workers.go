@@ -6,6 +6,9 @@ import (
 	"slices"
 	"strings"
 	"time"
+
+	"golang.org/x/text/collate"
+	"golang.org/x/text/language"
 )
 
 // Worker is someone billed to the client. A zero Start or End means the
@@ -40,9 +43,6 @@ var brazilianStates = []string{
 }
 
 func validateWorkers(raws []rawWorker) ([]Worker, error) {
-	if len(raws) == 0 {
-		return nil, errors.New("workers is empty; add at least one worker")
-	}
 	workers := make([]Worker, 0, len(raws))
 	for i, raw := range raws {
 		w, err := raw.validate()
@@ -99,4 +99,15 @@ func parseOptionalDate(field, value string) (time.Time, error) {
 		return time.Time{}, nil
 	}
 	return parseField(field, value)
+}
+
+// SortedByName returns workers sorted the way a Brazilian reader expects, so "Álvaro" comes
+// before "Ana" instead of after "Zé".
+func SortedByName(workers []Worker) []Worker {
+	collator := collate.New(language.BrazilianPortuguese)
+	sorted := slices.Clone(workers)
+	slices.SortStableFunc(sorted, func(a, b Worker) int {
+		return collator.CompareString(a.Name, b.Name)
+	})
+	return sorted
 }

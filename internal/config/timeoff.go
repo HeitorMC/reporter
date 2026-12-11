@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"os"
 	"slices"
 	"time"
 
@@ -67,17 +68,26 @@ type rawTimeOffEntry struct {
 // LoadTimeOff reads and validates time_off.yml against the workers in
 // config.yml. A missing file means no time off and no answers yet.
 func LoadTimeOff(path string, workers []Worker) (TimeOff, error) {
-	var raw rawTimeOff
-	err := yamlfile.Decode(path, &raw)
+	data, err := os.ReadFile(path)
 	if errors.Is(err, fs.ErrNotExist) {
 		return TimeOff{}, nil
 	}
 	if err != nil {
 		return TimeOff{}, err
 	}
+	return ParseTimeOff(path, data, workers)
+}
+
+// ParseTimeOff validates data, the content of the time off file called name,
+// with the same rules as LoadTimeOff.
+func ParseTimeOff(name string, data []byte, workers []Worker) (TimeOff, error) {
+	var raw rawTimeOff
+	if err := yamlfile.DecodeBytes(name, data, &raw); err != nil {
+		return TimeOff{}, err
+	}
 	timeOff, err := raw.validate(workers)
 	if err != nil {
-		return TimeOff{}, fmt.Errorf("%s: %w", path, err)
+		return TimeOff{}, fmt.Errorf("%s: %w", name, err)
 	}
 	return timeOff, nil
 }

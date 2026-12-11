@@ -7,6 +7,7 @@ import (
 	"cmp"
 	"errors"
 	"fmt"
+	"os"
 	"strings"
 	"time"
 
@@ -39,15 +40,26 @@ type rawConfig struct {
 	Workers     []rawWorker `yaml:"workers"`
 }
 
-// LoadConfig reads and validates config.yml.
+// LoadConfig reads and validates config.yml. A config with no workers is
+// valid: a new client starts that way, and building a report is what needs one.
 func LoadConfig(path string) (Config, error) {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return Config{}, err
+	}
+	return ParseConfig(path, data)
+}
+
+// ParseConfig validates data, the content of the config file called name, with
+// the same rules as LoadConfig.
+func ParseConfig(name string, data []byte) (Config, error) {
 	var raw rawConfig
-	if err := yamlfile.Decode(path, &raw); err != nil {
+	if err := yamlfile.DecodeBytes(name, data, &raw); err != nil {
 		return Config{}, err
 	}
 	cfg, err := raw.validate()
 	if err != nil {
-		return Config{}, fmt.Errorf("%s: %w", path, err)
+		return Config{}, fmt.Errorf("%s: %w", name, err)
 	}
 	return cfg, nil
 }
