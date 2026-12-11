@@ -10,7 +10,7 @@ import (
 	"fmt"
 	"time"
 
-	"reporter/internal/config"
+	"github.com/HeitorMC/reporter/internal/config"
 )
 
 // Result is what a text said. Nothing in it is written yet: the store

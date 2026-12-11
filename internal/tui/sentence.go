@@ -8,9 +8,9 @@ import (
 	"charm.land/bubbles/v2/textinput"
 	tea "charm.land/bubbletea/v2"
 
-	"reporter/internal/config"
-	"reporter/internal/intake"
-	"reporter/internal/store"
+	"github.com/HeitorMC/reporter/internal/config"
+	"github.com/HeitorMC/reporter/internal/intake"
+	"github.com/HeitorMC/reporter/internal/store"
 )
 
 // sentenceDialog reads what the person types about the team or time off

@@ -9,8 +9,8 @@ import (
 	"io"
 	"strconv"
 
-	"reporter/internal/config"
-	"reporter/internal/holidays"
+	"github.com/HeitorMC/reporter/internal/config"
+	"github.com/HeitorMC/reporter/internal/holidays"
 )
 
 // DefaultModel is the Ollama Cloud model the fetch uses unless --model says

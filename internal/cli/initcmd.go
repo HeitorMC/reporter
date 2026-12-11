@@ -5,7 +5,7 @@ import (
 	"flag"
 	"fmt"
 
-	"reporter/internal/store"
+	"github.com/HeitorMC/reporter/internal/store"
 )
 
 const initUsage = `Usage: report init [DIR] --title TEXT --file-name NAME [flags]

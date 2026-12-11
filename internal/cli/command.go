@@ -4,7 +4,7 @@ import (
 	"flag"
 	"fmt"
 
-	"reporter/internal/store"
+	"github.com/HeitorMC/reporter/internal/store"
 )
 
 // parseCommand parses a subcommand's flags and checks it got exactly want

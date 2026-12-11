@@ -5,9 +5,9 @@ import (
 	"fmt"
 	"slices"
 
-	"reporter/internal/config"
-	"reporter/internal/intake"
-	"reporter/internal/store"
+	"github.com/HeitorMC/reporter/internal/config"
+	"github.com/HeitorMC/reporter/internal/intake"
+	"github.com/HeitorMC/reporter/internal/store"
 )
 
 // applyIntake proposes the new workers, then the time off, one file at a

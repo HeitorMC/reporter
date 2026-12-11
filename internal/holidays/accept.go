@@ -8,7 +8,7 @@ import (
 	"strings"
 	"unicode"
 
-	"reporter/internal/calendar"
+	"github.com/HeitorMC/reporter/internal/calendar"
 )
 
 // Candidate is one holiday in the shape the checks expect, after Normalize.

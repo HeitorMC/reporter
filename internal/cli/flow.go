@@ -7,12 +7,12 @@ import (
 	"strings"
 	"time"
 
-	"reporter/internal/config"
-	"reporter/internal/holidays"
-	"reporter/internal/month"
-	"reporter/internal/preview"
-	"reporter/internal/report"
-	"reporter/internal/store"
+	"github.com/HeitorMC/reporter/internal/config"
+	"github.com/HeitorMC/reporter/internal/holidays"
+	"github.com/HeitorMC/reporter/internal/month"
+	"github.com/HeitorMC/reporter/internal/preview"
+	"github.com/HeitorMC/reporter/internal/report"
+	"github.com/HeitorMC/reporter/internal/store"
 )
 
 var errNeedsTerminal = errors.New("can't ask before writing the PDF because stdin is not a terminal; use -y to write it, or --dry-run to only preview")

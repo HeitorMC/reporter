@@ -8,8 +8,8 @@ import (
 
 	"go.yaml.in/yaml/v3"
 
-	"reporter/internal/config"
-	"reporter/internal/yamlfile"
+	"github.com/HeitorMC/reporter/internal/config"
+	"github.com/HeitorMC/reporter/internal/yamlfile"
 )
 
 // Files are the data files of one client folder.

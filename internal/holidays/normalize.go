@@ -8,8 +8,8 @@ import (
 	"strings"
 	"time"
 
-	"reporter/internal/calendar"
-	"reporter/internal/ollama"
+	"github.com/HeitorMC/reporter/internal/calendar"
+	"github.com/HeitorMC/reporter/internal/ollama"
 )
 
 // Answer is the model's final answer for one place: the content exactly as

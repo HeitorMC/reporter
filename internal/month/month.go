@@ -8,10 +8,10 @@ import (
 	"io/fs"
 	"time"
 
-	"reporter/internal/calendar"
-	"reporter/internal/config"
-	"reporter/internal/holidays"
-	"reporter/internal/report"
+	"github.com/HeitorMC/reporter/internal/calendar"
+	"github.com/HeitorMC/reporter/internal/config"
+	"github.com/HeitorMC/reporter/internal/holidays"
+	"github.com/HeitorMC/reporter/internal/report"
 )
 
 // Holidays loads the year's state and city holidays. A missing file is a

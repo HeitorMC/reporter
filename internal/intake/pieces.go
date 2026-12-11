@@ -3,7 +3,7 @@ package intake
 import (
 	"slices"
 
-	"reporter/internal/config"
+	"github.com/HeitorMC/reporter/internal/config"
 )
 
 // teamPiece reads names and places: "john and guy from natal rn".

@@ -6,8 +6,8 @@ import (
 	"fmt"
 	"strings"
 
-	"reporter/internal/calendar"
-	"reporter/internal/ollama"
+	"github.com/HeitorMC/reporter/internal/calendar"
+	"github.com/HeitorMC/reporter/internal/ollama"
 )
 
 var researchTools = []ollama.Tool{

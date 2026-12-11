@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"reporter/internal/calendar"
+	"github.com/HeitorMC/reporter/internal/calendar"
 )
 
 // runData runs a command that changes the data files, with paths into the

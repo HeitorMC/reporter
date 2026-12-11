@@ -6,9 +6,9 @@ import (
 	"testing"
 	"time"
 
-	"reporter/internal/calendar"
-	"reporter/internal/config"
-	"reporter/internal/intake"
+	"github.com/HeitorMC/reporter/internal/calendar"
+	"github.com/HeitorMC/reporter/internal/config"
+	"github.com/HeitorMC/reporter/internal/intake"
 )
 
 func TestIntakeAddsWorkersAndTheirTimeOff(t *testing.T) {

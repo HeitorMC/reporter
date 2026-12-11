@@ -4,8 +4,8 @@ import (
 	"strings"
 	"testing"
 
-	"reporter/internal/config"
-	"reporter/internal/intake"
+	"github.com/HeitorMC/reporter/internal/config"
+	"github.com/HeitorMC/reporter/internal/intake"
 )
 
 func TestStartsAClientInAnEmptyFolder(t *testing.T) {

@@ -1,4 +1,4 @@
-module reporter
+module github.com/HeitorMC/reporter
 
 go 1.27
 

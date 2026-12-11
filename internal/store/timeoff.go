@@ -7,8 +7,8 @@ import (
 
 	"go.yaml.in/yaml/v3"
 
-	"reporter/internal/config"
-	"reporter/internal/yamlfile"
+	"github.com/HeitorMC/reporter/internal/config"
+	"github.com/HeitorMC/reporter/internal/yamlfile"
 )
 
 // AddTimeOff proposes adding days, or ranges of days, off, in one change.

@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"reporter/internal/config"
+	"github.com/HeitorMC/reporter/internal/config"
 )
 
 const baseTimeOff = `# Days off.

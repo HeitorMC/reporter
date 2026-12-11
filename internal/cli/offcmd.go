@@ -6,8 +6,8 @@ import (
 	"text/tabwriter"
 	"time"
 
-	"reporter/internal/calendar"
-	"reporter/internal/config"
+	"github.com/HeitorMC/reporter/internal/calendar"
+	"github.com/HeitorMC/reporter/internal/config"
 )
 
 const offUsage = `Usage: report off add NAME FROM [TO] [--label LABEL] [flags]

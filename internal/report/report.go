@@ -6,9 +6,9 @@ import (
 	"iter"
 	"time"
 
-	"reporter/internal/calendar"
-	"reporter/internal/config"
-	"reporter/internal/holidays"
+	"github.com/HeitorMC/reporter/internal/calendar"
+	"github.com/HeitorMC/reporter/internal/config"
+	"github.com/HeitorMC/reporter/internal/holidays"
 )
 
 // Input is everything one month's report needs. The config and holidays

@@ -11,8 +11,8 @@ import (
 	"strconv"
 	"time"
 
-	"reporter/internal/calendar"
-	"reporter/internal/yamlfile"
+	"github.com/HeitorMC/reporter/internal/calendar"
+	"github.com/HeitorMC/reporter/internal/yamlfile"
 )
 
 // Scope says which law declared a holiday.

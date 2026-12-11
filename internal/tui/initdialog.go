@@ -6,7 +6,7 @@ import (
 	"charm.land/bubbles/v2/textinput"
 	tea "charm.land/bubbletea/v2"
 
-	"reporter/internal/store"
+	"github.com/HeitorMC/reporter/internal/store"
 )
 
 // initDialog asks for what config.yml needs before any worker: the report's

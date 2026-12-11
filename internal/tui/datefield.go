@@ -8,8 +8,8 @@ import (
 	"charm.land/bubbles/v2/textinput"
 	tea "charm.land/bubbletea/v2"
 
-	"reporter/internal/calendar"
-	"reporter/internal/intake"
+	"github.com/HeitorMC/reporter/internal/calendar"
+	"github.com/HeitorMC/reporter/internal/intake"
 )
 
 // dateField takes one day or a range: typed, with the reading shown live

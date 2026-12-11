@@ -5,8 +5,8 @@ import (
 	"text/tabwriter"
 	"time"
 
-	"reporter/internal/calendar"
-	"reporter/internal/config"
+	"github.com/HeitorMC/reporter/internal/calendar"
+	"github.com/HeitorMC/reporter/internal/config"
 )
 
 const workerUsage = `Usage: report worker add NAME --state UF --city CITY [--start DATE] [--end DATE] [flags]

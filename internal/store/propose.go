@@ -5,7 +5,7 @@ import (
 	"io/fs"
 	"os"
 
-	"reporter/internal/yamlfile"
+	"github.com/HeitorMC/reporter/internal/yamlfile"
 )
 
 // edit changes a parsed file in memory.

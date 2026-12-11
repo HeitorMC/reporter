@@ -12,12 +12,12 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
 
-	"reporter/internal/calendar"
-	"reporter/internal/config"
-	"reporter/internal/holidays"
-	"reporter/internal/intake"
-	"reporter/internal/report"
-	"reporter/internal/store"
+	"github.com/HeitorMC/reporter/internal/calendar"
+	"github.com/HeitorMC/reporter/internal/config"
+	"github.com/HeitorMC/reporter/internal/holidays"
+	"github.com/HeitorMC/reporter/internal/intake"
+	"github.com/HeitorMC/reporter/internal/report"
+	"github.com/HeitorMC/reporter/internal/store"
 )
 
 // screen drives a Model the way the Bubble Tea program would, with every

@@ -6,9 +6,9 @@ import (
 	"strings"
 	"time"
 
-	"reporter/internal/calendar"
-	"reporter/internal/config"
-	"reporter/internal/holidays"
+	"github.com/HeitorMC/reporter/internal/calendar"
+	"github.com/HeitorMC/reporter/internal/config"
+	"github.com/HeitorMC/reporter/internal/holidays"
 )
 
 // UnansweredPontosError lists the pontos facultativos in the month that

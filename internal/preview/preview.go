@@ -12,7 +12,7 @@ import (
 	"charm.land/lipgloss/v2"
 	"charm.land/lipgloss/v2/table"
 
-	"reporter/internal/report"
+	"github.com/HeitorMC/reporter/internal/report"
 )
 
 // Render writes the title, the month, both tables and then each warning.

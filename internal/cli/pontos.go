@@ -5,9 +5,9 @@ import (
 	"strings"
 	"time"
 
-	"reporter/internal/calendar"
-	"reporter/internal/config"
-	"reporter/internal/store"
+	"github.com/HeitorMC/reporter/internal/calendar"
+	"github.com/HeitorMC/reporter/internal/config"
+	"github.com/HeitorMC/reporter/internal/store"
 )
 
 // askPontos asks about each ponto facultativo and saves every answer to

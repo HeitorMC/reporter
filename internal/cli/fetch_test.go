@@ -13,7 +13,7 @@ import (
 	"strings"
 	"testing"
 
-	"reporter/internal/holidays"
+	"github.com/HeitorMC/reporter/internal/holidays"
 )
 
 func city(date, name string) holidays.Candidate {
