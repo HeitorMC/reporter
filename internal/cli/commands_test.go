@@ -5,6 +5,9 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
+
+	"reporter/internal/calendar"
 )
 
 // runData runs a command that changes the data files, with paths into the
@@ -125,5 +128,31 @@ func TestSubcommandHelp(t *testing.T) {
 		if code := r.app.Run(t.Context(), args); code != 0 || !strings.HasPrefix(r.stdout.String(), "Usage: report ") {
 			t.Errorf("%q: exit %d, stdout %q", args, code, r.stdout)
 		}
+	}
+}
+
+func TestNoArgumentsInATerminalOpensTheTUI(t *testing.T) {
+	r := newTestRun(t, true)
+	t.Chdir(r.dir)
+	// 02:00 UTC on 1 October is still 30 September in São Paulo.
+	r.app.Now = fixedClock(time.Date(2026, time.October, 1, 2, 0, 0, 0, time.UTC))
+	if code := r.app.Run(t.Context(), nil); code != 0 {
+		t.Fatalf("exit %d, stderr %q", code, r.stderr)
+	}
+	if len(r.tuiRuns) != 1 {
+		t.Fatalf("TUI opened %d times", len(r.tuiRuns))
+	}
+	deps := r.tuiRuns[0]
+	if deps.Files.Config != "config.yml" || !deps.Today.Equal(calendar.Date(2026, time.September, 30)) || deps.ReaderModel != DefaultModel {
+		t.Errorf("deps = %+v", deps)
+	}
+}
+
+func TestNoArgumentsWithoutATerminalKeepsTheReport(t *testing.T) {
+	r := newTestRun(t, false)
+	t.Chdir(r.dir)
+	r.app.Run(t.Context(), nil)
+	if len(r.tuiRuns) != 0 || !strings.Contains(r.stderr.String(), "stdin is not a terminal") {
+		t.Errorf("TUI runs %d, stderr %q", len(r.tuiRuns), r.stderr)
 	}
 }

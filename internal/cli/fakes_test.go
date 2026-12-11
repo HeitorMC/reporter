@@ -14,6 +14,7 @@ import (
 	"reporter/internal/holidays"
 	"reporter/internal/intake"
 	"reporter/internal/report"
+	"reporter/internal/tui"
 )
 
 // scriptedPrompter answers questions from a list, in order, and records them.
@@ -122,6 +123,7 @@ type testRun struct {
 	opener   *recordingOpener
 	fetcher  *scriptedFetcher
 	reader   *scriptedReader
+	tuiRuns  []tui.Deps
 }
 
 func newTestRun(t *testing.T, interactive bool, answers ...string) *testRun {
@@ -129,7 +131,7 @@ func newTestRun(t *testing.T, interactive bool, answers ...string) *testRun {
 	r := &testRun{t: t, dir: copyTestdata(t), stdout: &strings.Builder{}, stderr: &strings.Builder{},
 		prompter: &scriptedPrompter{answers: answers}, editor: &recordingEditor{}, pdf: &recordingPDFWriter{}, opener: &recordingOpener{}, fetcher: &scriptedFetcher{}, reader: &scriptedReader{}}
 	r.app = App{Stdout: r.stdout, Stderr: r.stderr, Now: fixedClock(time.Date(2026, time.September, 30, 12, 0, 0, 0, time.UTC)),
-		Prompter: r.prompter, Interactive: interactive, Edit: r.editor.edit, WritePDF: r.pdf.write, Open: r.opener.open, NewFetcher: r.newFetcher, NewReader: r.newReader}
+		Prompter: r.prompter, Interactive: interactive, Edit: r.editor.edit, WritePDF: r.pdf.write, Open: r.opener.open, NewFetcher: r.newFetcher, NewReader: r.newReader, TUI: r.runTUI}
 	return r
 }
 
@@ -144,6 +146,12 @@ func (r *testRun) newReader(model string) (intake.Reader, error) {
 	}
 	r.reader.result.ReadBy = model
 	return r.reader, nil
+}
+
+// runTUI records how the TUI would have been opened.
+func (r *testRun) runTUI(deps tui.Deps) error {
+	r.tuiRuns = append(r.tuiRuns, deps)
+	return nil
 }
 
 // run runs the app with paths pointing into the copied testdata.

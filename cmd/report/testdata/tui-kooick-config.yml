@@ -1,0 +1,16 @@
+# Workers and settings for one client. Change it with report worker add,
+# report worker end, or by hand.
+title: Acme Software - Kooick
+file_name: Kooick
+hours_per_day: 8
+timezone: America/Sao_Paulo
+workers:
+  - name: João
+    state: RN
+    city: Natal
+  - name: Lucas
+    state: RN
+    city: Natal
+  - name: Marina
+    state: BA
+    city: Salvador
