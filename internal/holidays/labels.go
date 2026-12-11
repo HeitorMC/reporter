@@ -5,7 +5,7 @@ import (
 	"slices"
 	"strings"
 
-	"reporter/internal/calendar"
+	"github.com/HeitorMC/reporter/internal/calendar"
 )
 
 // label normalizes scope or kind: from the field itself when the model sent a

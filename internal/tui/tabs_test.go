@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"reporter/internal/holidays"
+	"github.com/HeitorMC/reporter/internal/holidays"
 )
 
 const kooickHolidays = `year: 2026

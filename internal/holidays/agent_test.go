@@ -13,7 +13,7 @@ import (
 	"sync"
 	"testing"
 
-	"reporter/internal/ollama"
+	"github.com/HeitorMC/reporter/internal/ollama"
 )
 
 // chatSeen is one chat request the fake received.

@@ -7,7 +7,7 @@ import (
 	"slices"
 	"strings"
 
-	"reporter/internal/calendar"
+	"github.com/HeitorMC/reporter/internal/calendar"
 )
 
 type rawFile struct {

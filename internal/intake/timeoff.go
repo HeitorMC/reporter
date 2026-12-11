@@ -4,7 +4,7 @@ import (
 	"slices"
 	"time"
 
-	"reporter/internal/config"
+	"github.com/HeitorMC/reporter/internal/config"
 )
 
 // timeOffPiece reads who is off and when: "alex off dec 4 and 7",

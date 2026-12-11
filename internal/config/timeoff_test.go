@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"reporter/internal/calendar"
+	"github.com/HeitorMC/reporter/internal/calendar"
 )
 
 var testWorkers = []Worker{{Name: "Bruno Lima"}, {Name: "Diego Rocha"}}

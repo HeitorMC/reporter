@@ -6,9 +6,9 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"reporter/internal/config"
-	"reporter/internal/holidays"
-	"reporter/internal/store"
+	"github.com/HeitorMC/reporter/internal/config"
+	"github.com/HeitorMC/reporter/internal/holidays"
+	"github.com/HeitorMC/reporter/internal/store"
 )
 
 // holidaysView is one year's state and city holidays, for the places the

@@ -8,8 +8,8 @@ import (
 	"slices"
 	"time"
 
-	"reporter/internal/calendar"
-	"reporter/internal/yamlfile"
+	"github.com/HeitorMC/reporter/internal/calendar"
+	"github.com/HeitorMC/reporter/internal/yamlfile"
 )
 
 // DefaultTimeOffLabel is used when a time_off.yml entry has no label.

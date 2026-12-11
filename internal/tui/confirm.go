@@ -6,7 +6,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"reporter/internal/store"
+	"github.com/HeitorMC/reporter/internal/store"
 )
 
 // confirmDialog shows one proposed change and writes it on y. The proposals

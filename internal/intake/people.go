@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"reporter/internal/config"
+	"github.com/HeitorMC/reporter/internal/config"
 )
 
 // everyoneWords mean the whole team.

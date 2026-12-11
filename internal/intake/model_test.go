@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"reporter/internal/ollama"
+	"github.com/HeitorMC/reporter/internal/ollama"
 )
 
 // fakeChat answers every ChatJSON call with reply and records what it got.

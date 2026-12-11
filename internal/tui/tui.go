@@ -13,11 +13,11 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"reporter/internal/config"
-	"reporter/internal/holidays"
-	"reporter/internal/intake"
-	"reporter/internal/report"
-	"reporter/internal/store"
+	"github.com/HeitorMC/reporter/internal/config"
+	"github.com/HeitorMC/reporter/internal/holidays"
+	"github.com/HeitorMC/reporter/internal/intake"
+	"github.com/HeitorMC/reporter/internal/report"
+	"github.com/HeitorMC/reporter/internal/store"
 )
 
 // Deps is what the TUI needs from outside. Every field must be set.

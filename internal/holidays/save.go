@@ -7,7 +7,7 @@ import (
 	"slices"
 	"time"
 
-	"reporter/internal/yamlfile"
+	"github.com/HeitorMC/reporter/internal/yamlfile"
 )
 
 const fileHeader = `Written by report holidays fetch. Check every entry against its source

@@ -7,10 +7,10 @@ import (
 	"net/http"
 	"time"
 
-	"reporter/internal/envfile"
-	"reporter/internal/holidays"
-	"reporter/internal/intake"
-	"reporter/internal/ollama"
+	"github.com/HeitorMC/reporter/internal/envfile"
+	"github.com/HeitorMC/reporter/internal/holidays"
+	"github.com/HeitorMC/reporter/internal/intake"
+	"github.com/HeitorMC/reporter/internal/ollama"
 )
 
 var errNoAPIKey = errors.New("OLLAMA_API_KEY is not set; export it, or put OLLAMA_API_KEY=... in a .env file in this folder (never commit it)")

@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"reporter/internal/calendar"
+	"github.com/HeitorMC/reporter/internal/calendar"
 )
 
 const saoPaulo = `year: 2026

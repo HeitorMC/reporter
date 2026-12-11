@@ -8,12 +8,12 @@ import (
 	"charm.land/bubbles/v2/textinput"
 	tea "charm.land/bubbletea/v2"
 
-	"reporter/internal/calendar"
-	"reporter/internal/config"
-	"reporter/internal/month"
-	"reporter/internal/preview"
-	"reporter/internal/report"
-	"reporter/internal/store"
+	"github.com/HeitorMC/reporter/internal/calendar"
+	"github.com/HeitorMC/reporter/internal/config"
+	"github.com/HeitorMC/reporter/internal/month"
+	"github.com/HeitorMC/reporter/internal/preview"
+	"github.com/HeitorMC/reporter/internal/report"
+	"github.com/HeitorMC/reporter/internal/store"
 )
 
 // monthView is one month's report, or the pontos facultativos it waits on.

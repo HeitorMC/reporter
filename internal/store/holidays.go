@@ -7,8 +7,8 @@ import (
 
 	"go.yaml.in/yaml/v3"
 
-	"reporter/internal/holidays"
-	"reporter/internal/yamlfile"
+	"github.com/HeitorMC/reporter/internal/holidays"
+	"github.com/HeitorMC/reporter/internal/yamlfile"
 )
 
 // RemoveHoliday proposes deleting one fetched state or city holiday, like a

@@ -5,9 +5,9 @@ import (
 	"strings"
 	"time"
 
-	"reporter/internal/calendar"
-	"reporter/internal/config"
-	"reporter/internal/holidays"
+	"github.com/HeitorMC/reporter/internal/calendar"
+	"github.com/HeitorMC/reporter/internal/config"
+	"github.com/HeitorMC/reporter/internal/holidays"
 )
 
 // dayOffRules answers "is this weekday off for this worker, and why?". Time

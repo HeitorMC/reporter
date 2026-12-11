@@ -9,8 +9,8 @@ import (
 	"slices"
 	"time"
 
-	"reporter/internal/calendar"
-	"reporter/internal/config"
+	"github.com/HeitorMC/reporter/internal/calendar"
+	"github.com/HeitorMC/reporter/internal/config"
 )
 
 // Place is one state and city that workers live in.

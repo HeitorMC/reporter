@@ -6,7 +6,7 @@ import (
 	"io"
 	"strings"
 
-	"reporter/internal/store"
+	"github.com/HeitorMC/reporter/internal/store"
 )
 
 // dataOptions are the flags every command that changes the data files takes.

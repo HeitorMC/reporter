@@ -9,11 +9,11 @@ import (
 
 	"golang.org/x/term"
 
-	"reporter/internal/cli"
-	"reporter/internal/config"
-	"reporter/internal/pdf"
-	"reporter/internal/report"
-	"reporter/internal/tui"
+	"github.com/HeitorMC/reporter/internal/cli"
+	"github.com/HeitorMC/reporter/internal/config"
+	"github.com/HeitorMC/reporter/internal/pdf"
+	"github.com/HeitorMC/reporter/internal/report"
+	"github.com/HeitorMC/reporter/internal/tui"
 )
 
 func main() {

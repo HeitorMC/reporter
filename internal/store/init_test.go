@@ -3,7 +3,7 @@ package store
 import (
 	"testing"
 
-	"reporter/internal/config"
+	"github.com/HeitorMC/reporter/internal/config"
 )
 
 func TestInitWritesAConfigThatLoads(t *testing.T) {

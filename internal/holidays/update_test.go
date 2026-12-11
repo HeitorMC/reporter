@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"reporter/internal/config"
+	"github.com/HeitorMC/reporter/internal/config"
 )
 
 // placeFetcher answers with canned candidates per "STATE/City" and fails on

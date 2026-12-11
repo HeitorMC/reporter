@@ -4,7 +4,7 @@ import (
 	"strconv"
 	"strings"
 
-	"reporter/internal/config"
+	"github.com/HeitorMC/reporter/internal/config"
 )
 
 // place is "from Natal RN" inside a team piece: the keyword, the city words

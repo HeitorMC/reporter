@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	"reporter/internal/yamlfile"
+	"github.com/HeitorMC/reporter/internal/yamlfile"
 )
 
 // DefaultHoursPerDay is used when config.yml leaves hours_per_day out.

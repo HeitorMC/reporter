@@ -6,7 +6,7 @@ import (
 	"io"
 	"time"
 
-	"reporter/internal/calendar"
+	"github.com/HeitorMC/reporter/internal/calendar"
 )
 
 const usage = `Usage: report                    (in a terminal: the full-screen interface)

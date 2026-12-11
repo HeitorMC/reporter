@@ -11,13 +11,13 @@ import (
 	"io"
 	"time"
 
-	"reporter/internal/calendar"
-	"reporter/internal/config"
-	"reporter/internal/holidays"
-	"reporter/internal/intake"
-	"reporter/internal/report"
-	"reporter/internal/store"
-	"reporter/internal/tui"
+	"github.com/HeitorMC/reporter/internal/calendar"
+	"github.com/HeitorMC/reporter/internal/config"
+	"github.com/HeitorMC/reporter/internal/holidays"
+	"github.com/HeitorMC/reporter/internal/intake"
+	"github.com/HeitorMC/reporter/internal/report"
+	"github.com/HeitorMC/reporter/internal/store"
+	"github.com/HeitorMC/reporter/internal/tui"
 )
 
 // App is the report command with its dependencies. Every field must be set.

@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"time"
 
-	"reporter/internal/calendar"
+	"github.com/HeitorMC/reporter/internal/calendar"
 )
 
 // span is one day or one range of days as typed.
