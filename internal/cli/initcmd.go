@@ -30,18 +30,11 @@ func (a App) runInit(args []string) error {
 	fs.IntVar(&h.HoursPerDay, "hours-per-day", 0, "")
 	fs.StringVar(&h.Timezone, "timezone", "", "")
 	fs.BoolVar(&yes, "y", false, "")
-	positional, err := parseInterleaved(fs, args)
-	if err != nil {
-		return a.usageOr(err, initUsage)
+	folders, err := a.parseCommandRange(fs, args, initUsage, 0, 1, "at most one folder")
+	if err != nil || folders == nil {
+		return err
 	}
-	if len(positional) > 1 {
-		return usageError{fmt.Errorf("got %d folders %q; want at most one", len(positional), positional)}
-	}
-	dir := "."
-	if len(positional) == 1 {
-		dir = positional[0]
-	}
-	c, err := store.InDir(dir).Init(h)
+	c, err := store.InDir(append(folders, ".")[0]).Init(h)
 	if err != nil {
 		return err
 	}

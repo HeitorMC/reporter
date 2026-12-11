@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"reporter/internal/calendar"
+	"reporter/internal/ollama"
 )
 
 // Answer is the model's final answer for one place: the content exactly as
@@ -42,7 +43,7 @@ type Entry struct {
 // with field names and values in English or Portuguese. year fills in dates
 // written without one. Fields it can't map stay empty for Accept to reject.
 func Normalize(content string, year int) (Answer, error) {
-	value, err := firstJSONValue(content)
+	value, err := ollama.FirstJSONValue(content)
 	if err != nil {
 		return Answer{}, err
 	}
@@ -55,14 +56,6 @@ func Normalize(content string, year int) (Answer, error) {
 		answer.Entries = append(answer.Entries, normalizeEntry(item, year))
 	}
 	return answer, nil
-}
-
-func firstJSONValue(content string) (jsontext.Value, error) {
-	start := strings.IndexAny(content, "{[")
-	if start < 0 {
-		return nil, errors.New("no JSON object or array")
-	}
-	return jsontext.NewDecoder(strings.NewReader(content[start:])).ReadValue()
 }
 
 // holidayList returns the list's items: the value itself when it's an array,

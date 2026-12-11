@@ -35,18 +35,25 @@ func newCommandFlags(name string) *flag.FlagSet {
 // confirmAndApply shows a proposed change, asks before writing it unless yes
 // is set, and writes it (202612111628-write-data-files-through-one-store-proposing-before-applying).
 func (a App) confirmAndApply(c store.Change, yes bool) error {
+	_, err := a.confirmAndApplied(c, yes)
+	return err
+}
+
+// confirmAndApplied is confirmAndApply that also says whether the change was
+// written.
+func (a App) confirmAndApplied(c store.Change, yes bool) (bool, error) {
 	a.showChange(c)
 	if !yes {
 		write, err := a.askApply(c.Path)
 		if err != nil || !write {
-			return err
+			return false, err
 		}
 	}
 	if err := c.Apply(); err != nil {
-		return err
+		return false, err
 	}
 	fmt.Fprintf(a.Stdout, "Saved %s.\n", c.Path)
-	return nil
+	return true, nil
 }
 
 func (a App) showChange(c store.Change) {

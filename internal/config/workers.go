@@ -42,6 +42,12 @@ var brazilianStates = []string{
 	"PB", "PR", "PE", "PI", "RJ", "RN", "RS", "RO", "RR", "SC", "SP", "SE", "TO",
 }
 
+// IsBrazilianState reports whether code is one of the 27 state codes, like
+// "SP". Codes are upper case.
+func IsBrazilianState(code string) bool {
+	return slices.Contains(brazilianStates, code)
+}
+
 func validateWorkers(raws []rawWorker) ([]Worker, error) {
 	workers := make([]Worker, 0, len(raws))
 	for i, raw := range raws {
@@ -72,7 +78,7 @@ func (r rawWorker) validate() (Worker, error) {
 }
 
 func (r rawWorker) validateLocation() error {
-	if !slices.Contains(brazilianStates, r.State) {
+	if !IsBrazilianState(r.State) {
 		return fmt.Errorf(`state %q is not a Brazilian state code like "SP"`, r.State)
 	}
 	if strings.TrimSpace(r.City) == "" {

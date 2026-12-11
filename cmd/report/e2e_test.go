@@ -189,6 +189,8 @@ func (f *fakeOllama) chat(w http.ResponseWriter, r *http.Request) {
 		fmt.Fprintf(w, `{"message":{"role":"assistant","content":%s}}`, quoted)
 	}
 	switch {
+	case bytes.Contains(body, []byte("You turn a note about a team into JSON")):
+		answer("```json\n" + `{"workers":[],"time_off":[{"worker":"Ana Souza","from":"2026-10-02","to":"2026-10-02","label":"PTO"}]}` + "\n```")
 	case bytes.Contains(body, []byte(`"format":`)) && bytes.Contains(body, []byte("City: São Paulo.")):
 		answer(`{"holidays":[{"date":"2026-07-09","name":"Revolução Constitucionalista","scope":"state","kind":"holiday","source_url":"https://example.com/lei"}]}`)
 	case bytes.Contains(body, []byte(`"format":`)):
@@ -392,5 +394,59 @@ func TestE2EAsksBeforeWritingAChange(t *testing.T) {
 	got = runInTerminal(t, dir, "y\n", "init", "--title", "Kooick", "--file-name", "Kooick")
 	if got.code != 0 || !strings.Contains(got.stdout, "Write config.yml? [y/N]") || !strings.Contains(readFile(t, filepath.Join(dir, "config.yml")), "file_name: Kooick") {
 		t.Errorf("exit %d, stdout:\n%s", got.code, got.stdout)
+	}
+}
+
+func TestE2EIntakeDryRunShowsTheChange(t *testing.T) {
+	dir := workspace(t)
+	before := readFile(t, filepath.Join(dir, "config.yml"))
+	cmd := exec.Command(binary, "intake", "3 workers. João and Lucas from Natal RN, Marina from Salvador BA", "--dry-run")
+	cmd.Env = ollamaEnv()
+	got := run(t, cmd, dir, "")
+	for _, want := range []string{`add worker "João" (Natal, RN)`, `add worker "Marina" (Salvador, BA)`, "+   - name: Lucas"} {
+		if !strings.Contains(got.stdout, want) {
+			t.Errorf("stdout is missing %q:\n%s", want, got.stdout)
+		}
+	}
+	if got.code != 0 || readFile(t, filepath.Join(dir, "config.yml")) != before {
+		t.Errorf("exit %d, stderr %q, or config.yml changed", got.code, got.stderr)
+	}
+}
+
+func TestE2EIntakeTimeOffReachesTheReport(t *testing.T) {
+	dir := workspace(t)
+	cmd := exec.Command(binary, "intake", "ana de férias de 2026-10-13 a 2026-10-16", "-y")
+	cmd.Env = ollamaEnv()
+	if got := run(t, cmd, dir, ""); got.code != 0 {
+		t.Fatalf("exit %d, stderr %q", got.code, got.stderr)
+	}
+	report := runReport(t, dir, "", "2026-10", "--dry-run")
+	if !strings.Contains(report.stdout, "Vacation (13/oct - 16/oct)") {
+		t.Errorf("exit %d, stderr %q, stdout:\n%s", report.code, report.stderr, report.stdout)
+	}
+}
+
+func TestE2EIntakeAsksTheModelWhenTheGrammarGetsStuck(t *testing.T) {
+	dir := workspace(t)
+	fake := &fakeOllama{}
+	cmd := exec.Command(binary, "intake", "ana is out the friday after next", "-y")
+	cmd.Env = ollamaEnv("OLLAMA_API_KEY=test-key", "REPORT_OLLAMA_URL="+fake.start(t))
+	got := run(t, cmd, dir, "")
+	if got.code != 0 || !strings.Contains(got.stdout, "Read by glm-5.4.") {
+		t.Fatalf("exit %d, stderr %q, stdout:\n%s", got.code, got.stderr, got.stdout)
+	}
+	if !strings.Contains(readFile(t, filepath.Join(dir, "time_off.yml")), "date: 2026-10-02") {
+		t.Errorf("time_off.yml:\n%s", readFile(t, filepath.Join(dir, "time_off.yml")))
+	}
+}
+
+func TestE2EIntakeWithoutAKeyWritesNothing(t *testing.T) {
+	dir := workspace(t)
+	before := readFile(t, filepath.Join(dir, "time_off.yml"))
+	cmd := exec.Command(binary, "intake", "ana is out the friday after next", "-y")
+	cmd.Env = ollamaEnv()
+	got := run(t, cmd, dir, "")
+	if got.code != 1 || !strings.Contains(got.stdout, "The grammar couldn't read:") || readFile(t, filepath.Join(dir, "time_off.yml")) != before {
+		t.Errorf("exit %d, stdout %q, stderr %q", got.code, got.stdout, got.stderr)
 	}
 }
