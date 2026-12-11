@@ -30,6 +30,7 @@ func main() {
 		},
 		Open:       cli.NewOpener("xdg-open"),
 		NewFetcher: cli.NewOllamaFetcher(os.Getenv, ".env"),
+		NewReader:  cli.NewOllamaReader(os.Getenv, ".env"),
 	}
 	code := app.Run(ctx, os.Args[1:])
 	stop()

@@ -9,6 +9,7 @@ import (
 
 	"reporter/internal/envfile"
 	"reporter/internal/holidays"
+	"reporter/internal/intake"
 	"reporter/internal/ollama"
 )
 
@@ -19,16 +20,35 @@ var errNoAPIKey = errors.New("OLLAMA_API_KEY is not set; export it, or put OLLAM
 // dotenvPath, and only when a fetch actually starts.
 func NewOllamaFetcher(getenv func(string) string, dotenvPath string) func(model string, progress io.Writer) (holidays.Fetcher, error) {
 	return func(model string, progress io.Writer) (holidays.Fetcher, error) {
-		dotenv, err := envfile.Read(dotenvPath)
+		client, err := newOllamaClient(getenv, dotenvPath)
 		if err != nil {
 			return nil, err
 		}
-		key := envfile.Lookup("OLLAMA_API_KEY", getenv, dotenv)
-		if key == "" {
-			return nil, errNoAPIKey
-		}
-		baseURL := cmp.Or(envfile.Lookup("REPORT_OLLAMA_URL", getenv, dotenv), ollama.DefaultBaseURL)
-		client := ollama.NewClient(baseURL, key, &http.Client{Timeout: 2 * time.Minute})
 		return holidays.NewOllamaAgent(client, model, progress), nil
 	}
+}
+
+// NewOllamaReader returns App.NewReader, which reads typed text the grammar
+// couldn't, with the same key lookup as NewOllamaFetcher.
+func NewOllamaReader(getenv func(string) string, dotenvPath string) func(model string) (intake.Reader, error) {
+	return func(model string) (intake.Reader, error) {
+		client, err := newOllamaClient(getenv, dotenvPath)
+		if err != nil {
+			return nil, err
+		}
+		return intake.NewModelReader(client, model), nil
+	}
+}
+
+func newOllamaClient(getenv func(string) string, dotenvPath string) (ollama.Client, error) {
+	dotenv, err := envfile.Read(dotenvPath)
+	if err != nil {
+		return ollama.Client{}, err
+	}
+	key := envfile.Lookup("OLLAMA_API_KEY", getenv, dotenv)
+	if key == "" {
+		return ollama.Client{}, errNoAPIKey
+	}
+	baseURL := cmp.Or(envfile.Lookup("REPORT_OLLAMA_URL", getenv, dotenv), ollama.DefaultBaseURL)
+	return ollama.NewClient(baseURL, key, &http.Client{Timeout: 2 * time.Minute}), nil
 }

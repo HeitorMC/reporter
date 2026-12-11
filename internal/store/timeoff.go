@@ -11,12 +11,17 @@ import (
 	"reporter/internal/yamlfile"
 )
 
-// AddTimeOff proposes adding a day, or a range of days, off for one worker.
-func (f Files) AddTimeOff(e config.TimeOffEntry) (Change, error) {
-	summary := []string{fmt.Sprintf("add %s for %q: %s", e.Label, e.Worker, rangeText(e.From, e.To))}
+// AddTimeOff proposes adding days, or ranges of days, off, in one change.
+func (f Files) AddTimeOff(entries ...config.TimeOffEntry) (Change, error) {
+	summary := make([]string, 0, len(entries))
+	for _, e := range entries {
+		summary = append(summary, fmt.Sprintf("add %s for %q: %s", e.Label, e.Worker, rangeText(e.From, e.To)))
+	}
 	return f.proposeTimeOff(summary, func(doc yamlfile.Document) error {
 		seq := yamlfile.Child(doc.Top(), "time_off", yaml.SequenceNode)
-		seq.Content = append(seq.Content, timeOffNode(e))
+		for _, e := range entries {
+			seq.Content = append(seq.Content, timeOffNode(e))
+		}
 		return nil
 	})
 }

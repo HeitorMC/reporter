@@ -13,6 +13,7 @@ import (
 
 	"reporter/internal/config"
 	"reporter/internal/holidays"
+	"reporter/internal/intake"
 	"reporter/internal/report"
 )
 
@@ -35,6 +36,9 @@ type App struct {
 	// NewFetcher makes the holiday fetcher for a model. It fails when there's
 	// no API key, before any request is made.
 	NewFetcher func(model string, progress io.Writer) (holidays.Fetcher, error)
+	// NewReader makes the model reader for text the grammar can't read. It
+	// fails when there's no API key, before any request is made.
+	NewReader func(model string) (intake.Reader, error)
 }
 
 // usageError is a mistake on the command line, which exits with code 2.
@@ -78,5 +82,6 @@ func (a App) subcommands(ctx context.Context) map[string]func([]string) error {
 		"init":     a.runInit,
 		"worker":   a.runWorker,
 		"off":      a.runOff,
+		"intake":   func(args []string) error { return a.runIntake(ctx, args) },
 	}
 }
