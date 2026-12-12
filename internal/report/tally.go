@@ -5,7 +5,7 @@ import (
 	"slices"
 	"time"
 
-	"reporter/internal/config"
+	"github.com/HeitorMC/reporter/internal/config"
 )
 
 // offTally collects one worker's days off in a month: holidays one line each,

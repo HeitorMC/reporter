@@ -11,9 +11,13 @@ import (
 	"io"
 	"time"
 
-	"reporter/internal/config"
-	"reporter/internal/holidays"
-	"reporter/internal/report"
+	"github.com/HeitorMC/reporter/internal/calendar"
+	"github.com/HeitorMC/reporter/internal/config"
+	"github.com/HeitorMC/reporter/internal/holidays"
+	"github.com/HeitorMC/reporter/internal/intake"
+	"github.com/HeitorMC/reporter/internal/report"
+	"github.com/HeitorMC/reporter/internal/store"
+	"github.com/HeitorMC/reporter/internal/tui"
 )
 
 // App is the report command with its dependencies. Every field must be set.
@@ -35,6 +39,11 @@ type App struct {
 	// NewFetcher makes the holiday fetcher for a model. It fails when there's
 	// no API key, before any request is made.
 	NewFetcher func(model string, progress io.Writer) (holidays.Fetcher, error)
+	// NewReader makes the model reader for text the grammar can't read. It
+	// fails when there's no API key, before any request is made.
+	NewReader func(model string) (intake.Reader, error)
+	// TUI runs the full-screen interface until the person quits.
+	TUI func(deps tui.Deps) error
 }
 
 // usageError is a mistake on the command line, which exits with code 2.
@@ -56,8 +65,13 @@ func (a App) Run(ctx context.Context, args []string) int {
 }
 
 func (a App) dispatch(ctx context.Context, args []string) error {
-	if len(args) > 0 && args[0] == "holidays" {
-		return a.runHolidays(ctx, args[1:])
+	if len(args) == 0 && a.Interactive {
+		return a.runTUI(ctx)
+	}
+	if len(args) > 0 {
+		if run, ok := a.subcommands(ctx)[args[0]]; ok {
+			return run(args[1:])
+		}
 	}
 	opts, err := parseArgs(args)
 	if errors.Is(err, flag.ErrHelp) {
@@ -68,4 +82,30 @@ func (a App) dispatch(ctx context.Context, args []string) error {
 		return usageError{err}
 	}
 	return a.runReport(opts)
+}
+
+func (a App) subcommands(ctx context.Context) map[string]func([]string) error {
+	return map[string]func([]string) error{
+		"holidays": func(args []string) error { return a.runHolidays(ctx, args) },
+		"init":     a.runInit,
+		"worker":   a.runWorker,
+		"off":      a.runOff,
+		"intake":   func(args []string) error { return a.runIntake(ctx, args) },
+	}
+}
+
+// runTUI opens the full-screen interface on the client folder in the current
+// directory (202612111916-open-a-tui-when-report-runs-alone-in-a-terminal).
+func (a App) runTUI(ctx context.Context) error {
+	files := store.InDir(".")
+	location := time.Local
+	if cfg, err := config.LoadConfig(files.Config); err == nil {
+		location = cfg.Location
+	}
+	now := a.Now().In(location)
+	return a.TUI(tui.Deps{
+		Context: ctx, Files: files, Today: calendar.Date(now.Year(), now.Month(), now.Day()),
+		NewReader: a.NewReader, NewFetcher: a.NewFetcher, Model: DefaultModel,
+		WritePDF: a.WritePDF, Open: a.Open, Now: a.Now,
+	})
 }

@@ -10,9 +10,11 @@ import (
 	"testing"
 	"time"
 
-	"reporter/internal/config"
-	"reporter/internal/holidays"
-	"reporter/internal/report"
+	"github.com/HeitorMC/reporter/internal/config"
+	"github.com/HeitorMC/reporter/internal/holidays"
+	"github.com/HeitorMC/reporter/internal/intake"
+	"github.com/HeitorMC/reporter/internal/report"
+	"github.com/HeitorMC/reporter/internal/tui"
 )
 
 // scriptedPrompter answers questions from a list, in order, and records them.
@@ -90,6 +92,20 @@ func (f *scriptedFetcher) Fetch(_ context.Context, _ int, state, city string) (h
 	return answer, nil
 }
 
+// scriptedReader stands in for the model reader: it returns result and
+// records the texts it was asked to read. noKey makes NewReader fail the way
+// it does without OLLAMA_API_KEY.
+type scriptedReader struct {
+	result intake.Result
+	read   []string
+	noKey  bool
+}
+
+func (r *scriptedReader) Read(_ context.Context, text string, _ []config.Worker, _ time.Time) (intake.Result, error) {
+	r.read = append(r.read, text)
+	return r.result, nil
+}
+
 func fixedClock(t time.Time) func() time.Time {
 	return func() time.Time { return t }
 }
@@ -106,20 +122,36 @@ type testRun struct {
 	pdf      *recordingPDFWriter
 	opener   *recordingOpener
 	fetcher  *scriptedFetcher
+	reader   *scriptedReader
+	tuiRuns  []tui.Deps
 }
 
 func newTestRun(t *testing.T, interactive bool, answers ...string) *testRun {
 	t.Helper()
 	r := &testRun{t: t, dir: copyTestdata(t), stdout: &strings.Builder{}, stderr: &strings.Builder{},
-		prompter: &scriptedPrompter{answers: answers}, editor: &recordingEditor{}, pdf: &recordingPDFWriter{}, opener: &recordingOpener{}, fetcher: &scriptedFetcher{}}
+		prompter: &scriptedPrompter{answers: answers}, editor: &recordingEditor{}, pdf: &recordingPDFWriter{}, opener: &recordingOpener{}, fetcher: &scriptedFetcher{}, reader: &scriptedReader{}}
 	r.app = App{Stdout: r.stdout, Stderr: r.stderr, Now: fixedClock(time.Date(2026, time.September, 30, 12, 0, 0, 0, time.UTC)),
-		Prompter: r.prompter, Interactive: interactive, Edit: r.editor.edit, WritePDF: r.pdf.write, Open: r.opener.open, NewFetcher: r.newFetcher}
+		Prompter: r.prompter, Interactive: interactive, Edit: r.editor.edit, WritePDF: r.pdf.write, Open: r.opener.open, NewFetcher: r.newFetcher, NewReader: r.newReader, TUI: r.runTUI}
 	return r
 }
 
 func (r *testRun) newFetcher(model string, _ io.Writer) (holidays.Fetcher, error) {
 	r.fetcher.model = model
 	return r.fetcher, nil
+}
+
+func (r *testRun) newReader(model string) (intake.Reader, error) {
+	if r.reader.noKey {
+		return nil, errNoAPIKey
+	}
+	r.reader.result.ReadBy = model
+	return r.reader, nil
+}
+
+// runTUI records how the TUI would have been opened.
+func (r *testRun) runTUI(deps tui.Deps) error {
+	r.tuiRuns = append(r.tuiRuns, deps)
+	return nil
 }
 
 // run runs the app with paths pointing into the copied testdata.

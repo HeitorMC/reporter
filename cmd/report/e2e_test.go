@@ -19,6 +19,7 @@ import (
 	"strings"
 	"sync/atomic"
 	"testing"
+	"time"
 )
 
 var binary string
@@ -189,6 +190,8 @@ func (f *fakeOllama) chat(w http.ResponseWriter, r *http.Request) {
 		fmt.Fprintf(w, `{"message":{"role":"assistant","content":%s}}`, quoted)
 	}
 	switch {
+	case bytes.Contains(body, []byte("You turn a note about a team into JSON")):
+		answer("```json\n" + `{"workers":[],"time_off":[{"worker":"Ana Souza","from":"2026-10-02","to":"2026-10-02","label":"PTO"}]}` + "\n```")
 	case bytes.Contains(body, []byte(`"format":`)) && bytes.Contains(body, []byte("City: São Paulo.")):
 		answer(`{"holidays":[{"date":"2026-07-09","name":"Revolução Constitucionalista","scope":"state","kind":"holiday","source_url":"https://example.com/lei"}]}`)
 	case bytes.Contains(body, []byte(`"format":`)):
@@ -359,5 +362,168 @@ func writeFile(t *testing.T, path, content string) {
 	t.Helper()
 	if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestE2EBuildsAClientWithCommandsOnly(t *testing.T) {
+	dir := t.TempDir()
+	steps := [][]string{
+		{"init", "--title", "Acme Software - Kooick", "--file-name", "Kooick", "-y"},
+		{"worker", "add", "Marina Costa", "--state", "BA", "--city", "Salvador", "-y"},
+		{"worker", "add", "João Lima", "--state", "RN", "--city", "Natal", "-y"},
+		{"worker", "add", "Lucas Prado", "--state", "RN", "--city", "Natal", "--start", "2027-03-08", "-y"},
+		{"off", "add", "Marina Costa", "2027-03-15", "2027-03-19", "-y"},
+	}
+	for _, args := range steps {
+		if got := runReport(t, dir, "", args...); got.code != 0 {
+			t.Fatalf("%q: exit %d, stderr %q", args, got.code, got.stderr)
+		}
+	}
+	got := runReport(t, dir, "", "2027-03", "--dry-run")
+	want := readFile(t, filepath.Join("testdata", "commands-march-dry-run.txt"))
+	if got.code != 0 || got.stdout != want {
+		t.Errorf("exit %d, stderr %q, stdout:\n%s\nwant:\n%s", got.code, got.stderr, got.stdout, want)
+	}
+}
+
+func TestE2EAsksBeforeWritingAChange(t *testing.T) {
+	dir := t.TempDir()
+	got := runInTerminal(t, dir, "n\n", "init", "--title", "Kooick", "--file-name", "Kooick")
+	if _, err := os.Stat(filepath.Join(dir, "config.yml")); !errors.Is(err, os.ErrNotExist) || !strings.Contains(got.stdout, "Nothing written.") {
+		t.Fatalf("config.yml written after n, or no notice; stdout:\n%s", got.stdout)
+	}
+	got = runInTerminal(t, dir, "y\n", "init", "--title", "Kooick", "--file-name", "Kooick")
+	if got.code != 0 || !strings.Contains(got.stdout, "Write config.yml? [y/N]") || !strings.Contains(readFile(t, filepath.Join(dir, "config.yml")), "file_name: Kooick") {
+		t.Errorf("exit %d, stdout:\n%s", got.code, got.stdout)
+	}
+}
+
+func TestE2EIntakeDryRunShowsTheChange(t *testing.T) {
+	dir := workspace(t)
+	before := readFile(t, filepath.Join(dir, "config.yml"))
+	cmd := exec.Command(binary, "intake", "3 workers. João and Lucas from Natal RN, Marina from Salvador BA", "--dry-run")
+	cmd.Env = ollamaEnv()
+	got := run(t, cmd, dir, "")
+	for _, want := range []string{`add worker "João" (Natal, RN)`, `add worker "Marina" (Salvador, BA)`, "+   - name: Lucas"} {
+		if !strings.Contains(got.stdout, want) {
+			t.Errorf("stdout is missing %q:\n%s", want, got.stdout)
+		}
+	}
+	if got.code != 0 || readFile(t, filepath.Join(dir, "config.yml")) != before {
+		t.Errorf("exit %d, stderr %q, or config.yml changed", got.code, got.stderr)
+	}
+}
+
+func TestE2EIntakeTimeOffReachesTheReport(t *testing.T) {
+	dir := workspace(t)
+	cmd := exec.Command(binary, "intake", "ana de férias de 2026-10-13 a 2026-10-16", "-y")
+	cmd.Env = ollamaEnv()
+	if got := run(t, cmd, dir, ""); got.code != 0 {
+		t.Fatalf("exit %d, stderr %q", got.code, got.stderr)
+	}
+	report := runReport(t, dir, "", "2026-10", "--dry-run")
+	if !strings.Contains(report.stdout, "Vacation (13/oct - 16/oct)") {
+		t.Errorf("exit %d, stderr %q, stdout:\n%s", report.code, report.stderr, report.stdout)
+	}
+}
+
+func TestE2EIntakeAsksTheModelWhenTheGrammarGetsStuck(t *testing.T) {
+	dir := workspace(t)
+	fake := &fakeOllama{}
+	cmd := exec.Command(binary, "intake", "ana is out the friday after next", "-y")
+	cmd.Env = ollamaEnv("OLLAMA_API_KEY=test-key", "REPORT_OLLAMA_URL="+fake.start(t))
+	got := run(t, cmd, dir, "")
+	if got.code != 0 || !strings.Contains(got.stdout, "Read by glm-5.4.") {
+		t.Fatalf("exit %d, stderr %q, stdout:\n%s", got.code, got.stderr, got.stdout)
+	}
+	if !strings.Contains(readFile(t, filepath.Join(dir, "time_off.yml")), "date: 2026-10-02") {
+		t.Errorf("time_off.yml:\n%s", readFile(t, filepath.Join(dir, "time_off.yml")))
+	}
+}
+
+func TestE2EIntakeWithoutAKeyWritesNothing(t *testing.T) {
+	dir := workspace(t)
+	before := readFile(t, filepath.Join(dir, "time_off.yml"))
+	cmd := exec.Command(binary, "intake", "ana is out the friday after next", "-y")
+	cmd.Env = ollamaEnv()
+	got := run(t, cmd, dir, "")
+	if got.code != 1 || !strings.Contains(got.stdout, "The grammar couldn't read:") || readFile(t, filepath.Join(dir, "time_off.yml")) != before {
+		t.Errorf("exit %d, stdout %q, stderr %q", got.code, got.stdout, got.stderr)
+	}
+}
+
+// runTUI runs the binary with no arguments under script(1), so it opens the
+// full-screen interface, and types each step after a pause: the interface
+// handles a step's result before the next keys should arrive.
+func runTUI(t *testing.T, dir string, steps ...string) {
+	t.Helper()
+	if _, err := exec.LookPath("script"); err != nil {
+		t.Skip("script(1) is not installed, so there's no way to fake a terminal")
+	}
+	cmd := exec.Command("script", "-qec", binary, "/dev/null")
+	cmd.Dir, cmd.Env = dir, ollamaEnv()
+	stdin, err := cmd.StdinPipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out bytes.Buffer
+	cmd.Stdout, cmd.Stderr = &out, &out
+	if err := cmd.Start(); err != nil {
+		t.Fatal(err)
+	}
+	for _, step := range steps {
+		time.Sleep(400 * time.Millisecond)
+		io.WriteString(stdin, step)
+	}
+	finishTUI(t, cmd, stdin, &out)
+}
+
+func finishTUI(t *testing.T, cmd *exec.Cmd, stdin io.Closer, out *bytes.Buffer) {
+	t.Helper()
+	done := make(chan error, 1)
+	go func() { done <- cmd.Wait() }()
+	select {
+	case err := <-done:
+		if err != nil {
+			t.Fatalf("report: %v\n%s", err, out)
+		}
+	case <-time.After(10 * time.Second):
+		cmd.Process.Kill()
+		t.Fatalf("the TUI didn't quit; output:\n%s", out)
+	}
+	stdin.Close()
+}
+
+func TestE2ETUIStartsAClientAndAddsTheTeam(t *testing.T) {
+	dir := t.TempDir()
+	runTUI(t, dir, "Acme Software - Kooick\r", "Kooick\r", "y", "a",
+		"3 workers. João and Lucas from Natal RN, Marina from Salvador BA\r", "y", "q")
+	want := readFile(t, filepath.Join("testdata", "tui-kooick-config.yml"))
+	if got := readFile(t, filepath.Join(dir, "config.yml")); got != want {
+		t.Errorf("config.yml =\n%s\nwant\n%s", got, want)
+	}
+}
+
+func TestE2ETUIPicksDaysOnTheCalendar(t *testing.T) {
+	dir := t.TempDir()
+	writeFile(t, filepath.Join(dir, "config.yml"), readFile(t, filepath.Join("testdata", "tui-kooick-config.yml")))
+	// Time off tab, new days for the first worker (João), the calendar, then
+	// space on today and on a week later.
+	runTUI(t, dir, "\t", "n", "\r", "\t", " ", "\x1b[B", " ", "\r", "\r", "y", "q")
+	got := readFile(t, filepath.Join(dir, "time_off.yml"))
+	if !strings.Contains(got, "worker: João\n    from: ") || !strings.Contains(got, "label: PTO") {
+		t.Errorf("time_off.yml:\n%s", got)
+	}
+}
+
+func TestE2ETUIGoesFromAnEmptyFolderToAPDF(t *testing.T) {
+	dir := t.TempDir()
+	runTUI(t, dir, "Acme Software - Kooick\r", "Kooick\r", "y",
+		"a", "3 workers. João and Lucas from Natal RN, Marina from Salvador BA\r", "y",
+		"2", "a", "marina off 2027-03-15 to 2027-03-19\r", "y",
+		"4", "m", "2027-03\r", "w", "q")
+	got := poppler(t, "pdftotext", "-layout", filepath.Join(dir, "2027-03_Kooick.pdf"), "-")
+	if want := readFile(t, filepath.Join("testdata", "tui-march-pdf.txt")); got != want {
+		t.Errorf("PDF text:\n%s\nwant:\n%s", got, want)
 	}
 }

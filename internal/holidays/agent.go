@@ -7,7 +7,7 @@ import (
 	"io"
 	"strings"
 
-	"reporter/internal/ollama"
+	"github.com/HeitorMC/reporter/internal/ollama"
 )
 
 // Fetcher finds the state and city holidays of one place in one year.

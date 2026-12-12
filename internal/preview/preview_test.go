@@ -5,8 +5,8 @@ import (
 	"testing"
 	"time"
 
-	"reporter/internal/calendar"
-	"reporter/internal/report"
+	"github.com/HeitorMC/reporter/internal/calendar"
+	"github.com/HeitorMC/reporter/internal/report"
 )
 
 func TestRenderSeptember(t *testing.T) {

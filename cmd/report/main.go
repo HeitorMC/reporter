@@ -9,10 +9,11 @@ import (
 
 	"golang.org/x/term"
 
-	"reporter/internal/cli"
-	"reporter/internal/config"
-	"reporter/internal/pdf"
-	"reporter/internal/report"
+	"github.com/HeitorMC/reporter/internal/cli"
+	"github.com/HeitorMC/reporter/internal/config"
+	"github.com/HeitorMC/reporter/internal/pdf"
+	"github.com/HeitorMC/reporter/internal/report"
+	"github.com/HeitorMC/reporter/internal/tui"
 )
 
 func main() {
@@ -30,6 +31,8 @@ func main() {
 		},
 		Open:       cli.NewOpener("xdg-open"),
 		NewFetcher: cli.NewOllamaFetcher(os.Getenv, ".env"),
+		NewReader:  cli.NewOllamaReader(os.Getenv, ".env"),
+		TUI:        tui.Run,
 	}
 	code := app.Run(ctx, os.Args[1:])
 	stop()

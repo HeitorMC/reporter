@@ -11,7 +11,7 @@ import (
 
 	"github.com/go-pdf/fpdf"
 
-	"reporter/internal/report"
+	"github.com/HeitorMC/reporter/internal/report"
 )
 
 const (

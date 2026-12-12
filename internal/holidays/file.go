@@ -6,12 +6,13 @@ package holidays
 
 import (
 	"fmt"
+	"os"
 	"path/filepath"
 	"strconv"
 	"time"
 
-	"reporter/internal/calendar"
-	"reporter/internal/yamlfile"
+	"github.com/HeitorMC/reporter/internal/calendar"
+	"github.com/HeitorMC/reporter/internal/yamlfile"
 )
 
 // Scope says which law declared a holiday.
@@ -55,13 +56,23 @@ func Path(dir string, year int) string {
 // an error that matches fs.ErrNotExist, which callers report as a warning.
 func Load(dir string, year int) (File, error) {
 	path := Path(dir, year)
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return File{}, err
+	}
+	return Parse(path, data, year)
+}
+
+// Parse validates data, the content of the holidays file called name, with the
+// same rules as Load.
+func Parse(name string, data []byte, year int) (File, error) {
 	var raw rawFile
-	if err := yamlfile.Decode(path, &raw); err != nil {
+	if err := yamlfile.DecodeBytes(name, data, &raw); err != nil {
 		return File{}, err
 	}
 	f, err := raw.validate(year)
 	if err != nil {
-		return File{}, fmt.Errorf("%s: %w", path, err)
+		return File{}, fmt.Errorf("%s: %w", name, err)
 	}
 	return f, nil
 }

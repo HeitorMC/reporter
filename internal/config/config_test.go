@@ -3,11 +3,12 @@ package config
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
 
-	"reporter/internal/calendar"
+	"github.com/HeitorMC/reporter/internal/calendar"
 )
 
 func TestLoadConfigReadsEveryField(t *testing.T) {
@@ -51,7 +52,6 @@ func TestLoadConfigErrors(t *testing.T) {
 		"path file name":   {"title: T\nfile_name: a/b\n" + ana, `file_name "a/b" must be a plain name like "Globex"; the PDF is saved as YYYY-MM_<file_name>.pdf`},
 		"hours":            {validHeader + "hours_per_day: 25\n" + ana, "hours_per_day is 25; want 1 to 24, or leave it out for 8"},
 		"timezone":         {validHeader + "timezone: Brazil/Nowhere\n" + ana, `timezone "Brazil/Nowhere" is unknown; want an IANA name like "America/Sao_Paulo"`},
-		"no workers":       {validHeader, "workers is empty; add at least one worker"},
 		"no name":          {validHeader + "workers:\n  - {state: SP, city: São Paulo}\n", "worker 1: name is empty"},
 		"bad state":        {validHeader + "workers:\n  - {name: Ana Souza, state: sp, city: São Paulo}\n", `worker 1: Ana Souza: state "sp" is not a Brazilian state code like "SP"`},
 		"no city":          {validHeader + "workers:\n  - {name: Ana Souza, state: SP}\n", "worker 1: Ana Souza: city is empty"},
@@ -114,4 +114,28 @@ func errorWithoutPath(err error, path string) string {
 		return "<nil>"
 	}
 	return strings.TrimPrefix(err.Error(), path+": ")
+}
+
+func TestParseConfigAcceptsANewClientWithNoWorkers(t *testing.T) {
+	cfg, err := ParseConfig("config.yml", []byte(validHeader))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(cfg.Workers) != 0 {
+		t.Errorf("Workers = %+v, want none", cfg.Workers)
+	}
+}
+
+func TestSortedByNameReadsAccentsTheBrazilianWay(t *testing.T) {
+	workers := []Worker{{Name: "Zé"}, {Name: "Ana"}, {Name: "Álvaro"}}
+	var got []string
+	for _, w := range SortedByName(workers) {
+		got = append(got, w.Name)
+	}
+	if want := []string{"Álvaro", "Ana", "Zé"}; !slices.Equal(got, want) {
+		t.Errorf("SortedByName = %q, want %q", got, want)
+	}
+	if workers[0].Name != "Zé" {
+		t.Error("SortedByName changed its argument")
+	}
 }
