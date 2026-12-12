@@ -2,6 +2,7 @@ package tui
 
 import (
 	"fmt"
+	"io"
 	"strings"
 
 	tea "charm.land/bubbletea/v2"
@@ -166,8 +167,10 @@ func (d fetchDialog) key(key string) (dialog, tea.Cmd) {
 func (d fetchDialog) fetch() tea.Cmd {
 	deps, file, todo := d.deps, d.file, d.todo
 	return func() tea.Msg {
+		// The agent's research lines would flood the screen; the summary per
+		// place comes from the updater.
 		var log strings.Builder
-		fetcher, err := deps.NewFetcher(deps.Model, &log)
+		fetcher, err := deps.NewFetcher(deps.Model, io.Discard)
 		if err != nil {
 			return fetchedMsg{err: err}
 		}

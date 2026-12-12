@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/HeitorMC/reporter/internal/ollama"
 )
@@ -77,5 +78,30 @@ func TestModelReaderRejectsAnAnswerWithoutJSON(t *testing.T) {
 	_, err := NewModelReader(chat, "m").Read(t.Context(), "x", team, today)
 	if want := "m answered without JSON: no JSON object or array"; err == nil || err.Error() != want {
 		t.Errorf("error = %v, want %q", err, want)
+	}
+}
+
+func TestModelReaderKeepsANewWorkersStartAndEnd(t *testing.T) {
+	chat := &fakeChat{reply: `{"workers":[{"name":"Bia","state":"pe","city":"Recife","start":"2027-01-04","end":""}],"time_off":[]}`}
+	r, err := NewModelReader(chat, "m").Read(t.Context(), "x", team, today)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(r.Workers) != 1 || r.Workers[0].Start.Format(time.DateOnly) != "2027-01-04" || !r.Workers[0].End.IsZero() || r.Workers[0].State != "PE" {
+		t.Errorf("Workers = %+v", r.Workers)
+	}
+	if !strings.Contains(chat.messages[0].Content, `"start", "end"`) {
+		t.Errorf("the prompt doesn't ask for start and end:\n%s", chat.messages[0].Content)
+	}
+}
+
+func TestModelReaderReportsABadStart(t *testing.T) {
+	chat := &fakeChat{reply: `{"workers":[{"name":"Bia","state":"PE","city":"Recife","start":"04/01/2027"}],"time_off":[]}`}
+	r, err := NewModelReader(chat, "m").Read(t.Context(), "x", team, today)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := lines(r); !slices.Equal(got, []string{`problem "Bia": the model gave a start or end that isn't YYYY-MM-DD`}) {
+		t.Errorf("Read = %q", got)
 	}
 }
