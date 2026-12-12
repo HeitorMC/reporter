@@ -4,13 +4,13 @@ description: Review a pull request or branch of this repo (the Go `report` CLI) 
 license: MIT
 metadata:
   author: geeksilva97
-  port: Go port of Codeminer42/skills review-that-runs 1.2 for this repo
-  version: "1.2-go.1"
+  port: Go port of Codeminer42/skills review-that-runs 2.0 for this repo
+  version: "2.0-go.1"
 ---
 
 # Review that runs (Go port)
 
-A Go port of Codeminer42's [`review-that-runs`](https://github.com/Codeminer42/skills/tree/main/review-that-runs). The upstream skill detects any stack and drives web apps in Chrome. This repo is one Go CLI that writes a PDF, so the port runs the Go gates, runs the binary and reads its PDF instead.
+A Go port of Codeminer42's [`review-that-runs`](https://github.com/Codeminer42/skills/tree/main/review-that-runs). The upstream skill detects any stack and drives web apps in Chrome. This repo is one Go CLI that writes a PDF, so the port runs the Go gates, runs the binary and reads its PDF instead. The upstream post [Six weeks of AI code review: what it caught and what it let through](https://blog.codeminer42.com/six-weeks-of-ai-code-review-what-it-caught-and-what-it-let-through/) tells what these rules caught and missed over 79 real PRs.
 
 The review is a first pass for a human to read, cut and post. The agent checks, the human decides. Nothing here approves or blocks a PR.
 
@@ -22,7 +22,7 @@ The review is a first pass for a human to read, cut and post. The agent checks, 
 4. Run the CLI. A green `go test` and a careful read don't show what the boss receives. Build the binary from the worktree, run it on real months and read the PDF it writes (see Running the CLI). If it can't run, say so and name the reason.
 5. Every finding ends with a proof line: `*Verified:*` when you tested it, `*Inferred:*` when you only read it, with the reason you couldn't test. No proof line, no comment.
 6. Mark what you changed to make it run. Any edit to fixtures, config or env carries a `// REVIEW SCRATCH: not part of the PR` comment (or `# REVIEW SCRATCH` in YAML), and the overview names it.
-7. Leave nothing behind. The worktree, background processes and files the review wrote outside `<state>` are removed before the notes path is reported, also when the review aborts. Only the notes file and the profile survive.
+7. Leave nothing behind. The worktree, background processes and files the review wrote outside `<state>` are removed before the notes path is reported, also when the review aborts. Only the notes file, its `shots/` and the profile survive.
 8. Never call Ollama for real without asking. `report holidays fetch` spends the user's key and hits the network. Use the fake fetcher the tests use. A live call needs the user's yes and `OLLAMA_API_KEY`; otherwise list it as blocked.
 
 ## Flow
@@ -142,6 +142,22 @@ Then, from the worktree:
 6. For a change to the preview, run it with a pseudo terminal (`script -qc '<cmd>' /dev/null`) and answer the prompt with each of `Y`, `n` and `e` (with `EDITOR=true`).
 7. For a change to `holidays fetch`, run it against the fake fetcher. Only with the user's yes, run it once for real (rule 8).
 
+### Prove each visual finding with a picture
+
+Could a reader who never saw the steps tell from one image that something is wrong? Then the finding gets a PNG in `<state>/<pr|branch>-<N>/shots/`, with a red box and a few words on the spot:
+
+```sh
+pdftoppm -png -r 100 -f 1 -singlefile <pdf> "$SHOTS/page"
+convert "$SHOTS/page.png" -fill none -stroke red -strokewidth 3 -draw "rectangle <x0>,<y0> <x1>,<y1>" \
+  -stroke none -fill red -pointsize 18 -annotate +<x0>+<y0-6> "<few words>" "$SHOTS/<what-it-shows>.png"
+```
+
+Take the box coordinates from `pdftotext -bbox <pdf> -` (points; at `-r 100`, pixels are points times 100/72). Crop to the area that matters when the page is mostly noise.
+
+A finding that only shows across steps (a prompt that asks again, an `e` that doesn't reload, a preview that differs from the PDF) gets a terminal transcript instead: run it under `script -q <shots>/<what-it-shows>.txt -c '<cmd>'`, or put the preview and the `pdftotext` output side by side in one file.
+
+A shot that doesn't show the bug isn't proof: delete it. After three misses, cite no picture and say so on the proof line.
+
 Anything started in the background goes into `<state>/<pr|branch>-<N>/pids`, one line per process: `<pgid> <command>`.
 
 ## Cleaning up
@@ -152,10 +168,10 @@ Runs as the last step, and also when the review aborts or the user interrupts it
 |---|---|
 | Worktree | `git worktree remove --force <state>/<pr\|branch>-<N>/worktree`, then `git worktree prune` |
 | Background processes | for each line in `pids`: `kill -TERM -- -<pgid>`, `kill -KILL` if still alive, then delete the file |
-| Binary, PDFs, PNGs | delete them from `<state>/<pr\|branch>-<N>/` |
+| Binary, PDFs, scratch PNGs | delete them from `<state>/<pr\|branch>-<N>/`, except `shots/` |
 | Stashes made to test against the base | `git stash list` in the worktree is empty, or the worktree is gone |
 
-Keep the notes file and `<state>/profile.md`. Then check that `git worktree list` shows only the user's worktrees and `git status` in the user's repo is unchanged. A `pids` file found at the start of a review is a previous run that didn't finish: tear it down first. If a step fails, the validation run names what was left and the command that removes it.
+Keep the notes file, its `shots/` and `<state>/profile.md`. Then check that `git worktree list` shows only the user's worktrees and `git status` in the user's repo is unchanged. A `pids` file found at the start of a review is a previous run that didn't finish: tear it down first. If a step fails, the validation run names what was left and the command that removes it.
 
 ## Severity
 
@@ -195,6 +211,8 @@ down, or what was left and the command that removes it.>
 block: a suggestion, a diff, or input -> expected vs got.>
 
 *Verified: <how you confirmed it>*
+*Screenshot: shots/<what-it-shows>.png*
+*Transcript: shots/<what-it-shows>.txt*
 
 ---
 
@@ -204,6 +222,8 @@ block: a suggestion, a diff, or input -> expected vs got.>
 
 *Inferred: <what you read, and why you couldn't test it>*
 ```
+
+Cite a screenshot or transcript only when the finding has one, with its path relative to the notes file. The person posting attaches those files by hand.
 
 Line numbers are head-branch numbers on lines the diff shows. Use GitHub's ` ```suggestion ` syntax only when the fix is exactly the anchored lines rewritten. When posted, the review goes out as a plain comment, with no approval or change request.
 
