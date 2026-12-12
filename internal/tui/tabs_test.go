@@ -38,6 +38,9 @@ func TestHolidaysTabFetchesMissingPlacesAfterAsking(t *testing.T) {
 	s.sees("Fetch the 2026 holidays of Salvador BA with test-model?", "It uses your Ollama key")
 	s.press("y")
 	s.sees("BA/Salvador:", "2026-07-02 Independência da Bahia", "Wrote holidays/2026.yml. Check every entry against its source")
+	if strings.Contains(s.view(), "searching:") {
+		t.Errorf("the screen shows the research log:\n%s", s.view())
+	}
 	s.press("enter")
 	s.sees("02/07  Independência da Bahia")
 	if !slices.Equal(s.fetcher.asked, []string{"BA/Salvador"}) {

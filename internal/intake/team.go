@@ -68,8 +68,10 @@ func trimSlashes(tokens []token) []token {
 	return tokens
 }
 
-// fillers are words around names that aren't names.
-var fillers = []string{"hey", "hi", "hello", "oi", "ola", "add", "adicione", "adiciona", "also", "tambem", "plus", "mais", "new", "novo", "nova", "novos", "novas", "the", "o", "a", "os", "as", "and", "e", "we", "have", "temos", "there", "are", "is", "team", "time", "equipe"}
+// fillers are words around names that aren't names, including the clause
+// in "Bia, que mora em Recife PE" and "Bia, who lives in Recife PE".
+var fillers = []string{"hey", "hi", "hello", "oi", "ola", "add", "adicione", "adiciona", "also", "tambem", "plus", "mais", "new", "novo", "nova", "novos", "novas", "the", "o", "a", "os", "as", "and", "e", "we", "have", "temos", "there", "are", "is", "team", "time", "equipe",
+	"que", "mora", "moram", "vive", "vivem", "who", "lives", "live", "dev", "devs", "developer", "developers"}
 
 // nameGroups splits the words before a place into names: "john and guy".
 func nameGroups(tokens []token) [][]token {

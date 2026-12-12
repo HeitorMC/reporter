@@ -35,13 +35,16 @@ type screen struct {
 // cannedFetcher answers every place with the same holidays and records the
 // places it was asked about.
 type cannedFetcher struct {
-	answer holidays.Answer
-	asked  []string
-	noKey  bool
+	answer   holidays.Answer
+	asked    []string
+	noKey    bool
+	progress io.Writer
 }
 
+// Fetch writes a research line to its progress writer, like the real agent.
 func (f *cannedFetcher) Fetch(_ context.Context, _ int, state, city string) (holidays.Answer, error) {
 	f.asked = append(f.asked, state+"/"+city)
+	io.WriteString(f.progress, "  searching: feriados "+city+"\n")
 	return f.answer, nil
 }
 
@@ -89,10 +92,11 @@ func (s *screen) newReader(model string) (intake.Reader, error) {
 	return s.reader, nil
 }
 
-func (s *screen) newFetcher(string, io.Writer) (holidays.Fetcher, error) {
+func (s *screen) newFetcher(_ string, progress io.Writer) (holidays.Fetcher, error) {
 	if s.fetcher.noKey {
 		return nil, errNoKey
 	}
+	s.fetcher.progress = progress
 	return s.fetcher, nil
 }
 

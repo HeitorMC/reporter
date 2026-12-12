@@ -42,13 +42,16 @@ func TestParseTeam(t *testing.T) {
 			"worker John, Natal, RN", "worker Guy, Natal, RN", "worker Linda, Salvador, BA"},
 		"3 workers. João and Lucas from Natal RN, Marina from Salvador BA": {
 			"worker João, Natal, RN", "worker Lucas, Natal, RN", "worker Marina, Salvador, BA"},
-		"john, guy and linda from natal rn":             {"worker John, Natal, RN", "worker Guy, Natal, RN", "worker Linda, Natal, RN"},
-		"Ana Souza de Niterói, RJ":                      {"worker Ana Souza, Niterói, RJ"},
-		"Pedro do Rio de Janeiro RJ":                    {"worker Pedro, Rio de Janeiro, RJ"},
-		"maria de souza de são paulo sp":                {"worker Maria de Souza, São Paulo, SP"},
-		"temos duas pessoas: bia e caio de natal/rn":    {"worker Bia, Natal, RN", "worker Caio, Natal, RN"},
-		"add McDonald from porto alegre rs":             {"worker McDonald, Porto Alegre, RS"},
-		"john from natal rn and linda from salvador ba": {"worker John, Natal, RN", "worker Linda, Salvador, BA"},
+		"john, guy and linda from natal rn":              {"worker John, Natal, RN", "worker Guy, Natal, RN", "worker Linda, Natal, RN"},
+		"Ana Souza de Niterói, RJ":                       {"worker Ana Souza, Niterói, RJ"},
+		"Pedro do Rio de Janeiro RJ":                     {"worker Pedro, Rio de Janeiro, RJ"},
+		"maria de souza de são paulo sp":                 {"worker Maria de Souza, São Paulo, SP"},
+		"temos duas pessoas: bia e caio de natal/rn":     {"worker Bia, Natal, RN", "worker Caio, Natal, RN"},
+		"add McDonald from porto alegre rs":              {"worker McDonald, Porto Alegre, RS"},
+		"john from natal rn and linda from salvador ba":  {"worker John, Natal, RN", "worker Linda, Salvador, BA"},
+		"a nova dev Bia, que mora em Recife (PE)":        {"worker Bia, Recife, PE"},
+		"Bia, who lives in Recife PE":                    {"worker Bia, Recife, PE"},
+		"novos devs: Caio e Duda, que moram em Natal RN": {"worker Caio, Natal, RN", "worker Duda, Natal, RN"},
 	}
 	for text, want := range tests {
 		t.Run(text, func(t *testing.T) {
