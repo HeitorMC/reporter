@@ -527,3 +527,18 @@ func TestE2ETUIGoesFromAnEmptyFolderToAPDF(t *testing.T) {
 		t.Errorf("PDF text:\n%s\nwant:\n%s", got, want)
 	}
 }
+
+func TestE2EWorkerLeaveKeepsTheMonthsTheyWorked(t *testing.T) {
+	dir := workspace(t)
+	if got := runReport(t, dir, "", "worker", "leave", "Ana Souza", "2026-09-15", "-y"); got.code != 0 || !strings.Contains(got.stdout, `"Ana Souza" leaves the team after 15/09/2026`) {
+		t.Fatalf("exit %d, stdout %q, stderr %q", got.code, got.stdout, got.stderr)
+	}
+	september := runReport(t, dir, "", "2026-09", "--dry-run")
+	if !strings.Contains(september.stdout, "│ Ana Souza    │          10 │           80 │") {
+		t.Errorf("September should count Ana until the 15th:\n%s", september.stdout)
+	}
+	october := runReport(t, dir, "", "2026-10", "--dry-run")
+	if strings.Contains(october.stdout, "Ana Souza") {
+		t.Errorf("October still shows Ana:\n%s", october.stdout)
+	}
+}

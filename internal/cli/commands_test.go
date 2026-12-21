@@ -58,7 +58,7 @@ func TestWorkerAddEndAndList(t *testing.T) {
 	if code := r.runData("worker", "add", "João Lima", "--state", "RN", "--city", "Natal", "--start", "2026-10-05", "-y"); code != 0 {
 		t.Fatalf("add: exit %d, stderr %q", code, r.stderr)
 	}
-	if code := r.runData("worker", "end", "João Lima", "2027-03-31", "-y"); code != 0 {
+	if code := r.runData("worker", "leave", "João Lima", "2027-03-31", "-y"); code != 0 {
 		t.Fatalf("end: exit %d, stderr %q", code, r.stderr)
 	}
 	r.stdout.Reset()
@@ -98,8 +98,8 @@ func TestDataCommandErrors(t *testing.T) {
 		"unknown worker": {[]string{"off", "add", "Nobody", "2026-10-13", "-y"}, 1, `entry 2: worker "Nobody" not in config.yml`},
 		"bad date":       {[]string{"off", "add", "Ana Souza", "13/10/2026", "-y"}, 2, `"13/10/2026" is not a YYYY-MM-DD date`},
 		"bad number":     {[]string{"off", "remove", "two", "-y"}, 2, `entry "two" is not a number; see report off list`},
-		"missing name":   {[]string{"worker", "end", "-y"}, 2, "worker end needs a worker name and the last day"},
-		"bad verb":       {[]string{"worker", "fire", "Ana Souza"}, 2, `worker "fire" is not add, end or list`},
+		"missing name":   {[]string{"worker", "leave", "-y"}, 2, "worker leave needs a worker name and the last day"},
+		"bad verb":       {[]string{"worker", "fire", "Ana Souza"}, 2, `worker "fire" is not add, leave or list`},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {

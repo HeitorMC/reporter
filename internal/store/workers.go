@@ -2,6 +2,7 @@ package store
 
 import (
 	"fmt"
+	"path/filepath"
 	"slices"
 	"time"
 
@@ -36,10 +37,10 @@ func workerNode(w config.Worker) *yaml.Node {
 	)
 }
 
-// EndWorker proposes setting the last day a worker was on the team. Their
+// LeaveTeam proposes setting the last day a worker was on the team. Their
 // time off and past reports stay as they are.
-func (f Files) EndWorker(name string, end time.Time) (Change, error) {
-	summary := []string{fmt.Sprintf("end worker %q on %s", name, dayMonth(end))}
+func (f Files) LeaveTeam(name string, end time.Time) (Change, error) {
+	summary := []string{fmt.Sprintf("%q leaves the team after %s", name, dayMonth(end))}
 	return propose(f.Config, summary, func(doc yamlfile.Document) error {
 		item, err := f.workerItem(doc, name)
 		if err != nil {
@@ -50,10 +51,12 @@ func (f Files) EndWorker(name string, end time.Time) (Change, error) {
 	}, checkConfig)
 }
 
-// RemoveWorker proposes deleting a worker from config.yml. It refuses while
+// DeleteWorker proposes deleting a worker added by mistake from config.yml.
+// The worker disappears from every month computed afterwards, past ones
+// included, so someone who left uses LeaveTeam instead. It refuses while
 // time_off.yml still has their days off; ending the worker keeps both.
-func (f Files) RemoveWorker(name string) (Change, error) {
-	summary := []string{fmt.Sprintf("remove worker %q", name)}
+func (f Files) DeleteWorker(name string) (Change, error) {
+	summary := []string{fmt.Sprintf("delete %q from %s. PDFs already written don't change, but any month you write again won't show them.", name, filepath.Base(f.Config))}
 	return propose(f.Config, summary, func(doc yamlfile.Document) error {
 		seq := yamlfile.Child(doc.Top(), "workers", yaml.SequenceNode)
 		i := itemIndex(seq, "name", name)
@@ -81,7 +84,7 @@ func (f Files) checkConfigAndTimeOff(removed string) check {
 			return err
 		}
 		if _, err := config.LoadTimeOff(f.TimeOff, cfg.Workers); err != nil {
-			return fmt.Errorf("can't remove %q while it has time off (%w); remove that first, or end the worker instead", removed, err)
+			return fmt.Errorf("can't delete %q while they have time off (%w); delete that first, or mark that they left the team instead", removed, err)
 		}
 		return nil
 	}

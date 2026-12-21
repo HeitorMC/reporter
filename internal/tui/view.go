@@ -46,7 +46,7 @@ func (m Model) tabs() string {
 }
 
 var helpLines = map[tab]string{
-	teamTab:     "a type to add · e end the selected worker · d remove · tab next · q quit",
+	teamTab:     "a type to add · l mark who left the team · d delete a worker added by mistake · tab next · q quit",
 	timeOffTab:  "a type it · n pick days on a calendar · d remove · tab next · q quit",
 	holidaysTab: "f fetch missing places · d remove · o open the source · [ ] year · tab next · q quit",
 	monthTab:    "w write the PDF · o write and open it · [ ] month · m go to a month · tab next · q quit",
@@ -82,11 +82,11 @@ func (m Model) teamList() string {
 func period(w config.Worker) string {
 	switch {
 	case !w.Start.IsZero() && !w.End.IsZero():
-		return fmt.Sprintf("%s to %s", w.Start.Format("02/01/2006"), w.End.Format("02/01/2006"))
+		return fmt.Sprintf("since %s, last day %s", w.Start.Format("02/01/2006"), w.End.Format("02/01/2006"))
 	case !w.Start.IsZero():
 		return "since " + w.Start.Format("02/01/2006")
 	case !w.End.IsZero():
-		return "until " + w.End.Format("02/01/2006")
+		return "last day " + w.End.Format("02/01/2006")
 	}
 	return ""
 }

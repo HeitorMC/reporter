@@ -8,7 +8,7 @@ import (
 
 func TestApplyRefusesAFileChangedAfterTheProposal(t *testing.T) {
 	files := clientDir(t, map[string]string{"config.yml": baseConfig})
-	c := must(t)(files.EndWorker("Ana Souza", date(time.March, 31)))
+	c := must(t)(files.LeaveTeam("Ana Souza", date(time.March, 31)))
 	edited := baseConfig + "# edited by hand meanwhile\n"
 	if err := os.WriteFile("config.yml", []byte(edited), 0o644); err != nil {
 		t.Fatal(err)

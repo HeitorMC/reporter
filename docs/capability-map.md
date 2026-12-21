@@ -9,9 +9,9 @@ Who is on the client team, where they live, and the days each of them took off.
 ## workers
 
 **One line:** the people billed to the client, each with a location and the dates they joined or left the team.
-**Language:** worker, name, state, city, start date, end date.
-**Owns:** the worker list in `config.yml`. Names are unique. Every worker has a state and a city. A worker counts only between their start and end dates. Order in the file doesn't matter: reports sort by name.
-**Contracts:** `config.yml` (`workers:` list), read by `monthly-report` and `local-holidays`; `report init`, `report worker add|end|list`, `report intake "<text>"` (names with "from <city> <UF>"); the Team tab of the full-screen interface (`report` alone in a terminal), which also starts a client in an empty folder. Every write goes through `internal/store`, which shows the change and asks first.
+**Language:** worker, name, state, city, start date, end date (the last day; a worker who left the team), leave, delete (only for a worker added by mistake).
+**Owns:** the worker list in `config.yml`. Names are unique. Every worker has a state and a city. A worker counts only between their start and end dates. Someone who leaves gets an end date (`leave`), so months they worked keep them; deleting a worker is only for one added by mistake, since every month computed afterwards loses them. Order in the file doesn't matter: reports sort by name.
+**Contracts:** `config.yml` (`workers:` list), read by `monthly-report` and `local-holidays`; `report init`, `report worker add|leave|list`, `report intake "<text>"` (names with "from <city> <UF>"); the Team tab of the full-screen interface (`report` alone in a terminal), which also starts a client in an empty folder. Every write goes through `internal/store`, which shows the change and asks first.
 **Who acts:** the report author, with the commands or by editing the file. No permissions.
 **Is not:** the days a worker took off (`time-off`), or the holidays a location has (`local-holidays`).
 **Lives in:** `config.yml` (gitignored), `config.example.yml`, `internal/config/` (loading), `internal/store/` (writing), `internal/intake/` (reading typed text), `internal/tui/` (Team tab, start questions), `internal/cli/` (`init`, `worker`, `intake`).

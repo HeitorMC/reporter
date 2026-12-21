@@ -101,12 +101,15 @@ func TestPicksDaysOnTheCalendar(t *testing.T) {
 	}
 }
 
-func TestEndsAWorker(t *testing.T) {
+func TestMarksWhoLeftTheTeam(t *testing.T) {
 	s := newScreen(t, map[string]string{"config.yml": kooickConfig})
-	s.press("e").typeText("2027-03-31").press("enter")
-	s.sees(`end worker "João Lima" on 31/03/2027`)
+	s.sees("l mark who left the team", "d delete a worker added by mistake")
+	s.press("l")
+	s.sees("Last day João Lima worked on the team")
+	s.typeText("2027-03-31").press("enter")
+	s.sees(`"João Lima" leaves the team after 31/03/2027`)
 	s.press("y")
-	s.sees("until 31/03/2027")
+	s.sees("last day 31/03/2027")
 }
 
 func TestRemovesTimeOff(t *testing.T) {
@@ -121,7 +124,13 @@ func TestRemovesTimeOff(t *testing.T) {
 
 func TestNoLeavesTheFileAlone(t *testing.T) {
 	s := newScreen(t, map[string]string{"config.yml": kooickConfig})
-	s.press("d", "n")
+	s.press("e")
+	if strings.Contains(s.view(), "Last day") {
+		t.Errorf("e still does something:\n%s", s.view())
+	}
+	s.press("d")
+	s.sees(`delete "João Lima" from config.yml. PDFs already written don't change, but any month you write again won't show them.`)
+	s.press("n")
 	s.sees("Nothing written.", "João Lima")
 	if readFile(t, "config.yml") != kooickConfig {
 		t.Error("config.yml changed")
@@ -131,7 +140,7 @@ func TestNoLeavesTheFileAlone(t *testing.T) {
 func TestRefusedChangeShowsTheReason(t *testing.T) {
 	s := newScreen(t, map[string]string{"config.yml": kooickConfig, "time_off.yml": "time_off:\n  - {worker: João Lima, date: 2026-10-13}\n"})
 	s.press("d")
-	s.sees(`can't remove "João Lima" while it has time off`)
+	s.sees(`can't delete "João Lima" while they have time off`)
 }
 
 func TestQuits(t *testing.T) {
