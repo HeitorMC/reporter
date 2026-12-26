@@ -129,17 +129,17 @@ func (d labelDialog) view() string {
 		d.input.View(), dimStyle.Render("enter goes on · esc cancels"))
 }
 
-// endDialog takes the last day a worker is on the team.
-type endDialog struct {
+// leaveDialog takes the last day of a worker who left the team.
+type leaveDialog struct {
 	worker config.Worker
 	field  dateField
 }
 
-func newEndDialog(w config.Worker, today time.Time) endDialog {
-	return endDialog{worker: w, field: newDateField("Last day "+w.Name+" is on the team", today, nil, true)}
+func newLeaveDialog(w config.Worker, today time.Time) leaveDialog {
+	return leaveDialog{worker: w, field: newDateField("Last day "+w.Name+" worked on the team", today, nil, true)}
 }
 
-func (d endDialog) update(msg tea.Msg) (dialog, tea.Cmd) {
+func (d leaveDialog) update(msg tea.Msg) (dialog, tea.Cmd) {
 	key, ok := msg.(tea.KeyPressMsg)
 	if !ok {
 		return d, nil
@@ -153,15 +153,15 @@ func (d endDialog) update(msg tea.Msg) (dialog, tea.Cmd) {
 		return d, cmd
 	}
 	name, end := d.worker.Name, choice.from
-	return nil, func() tea.Msg { return endMsg{name: name, end: end} }
+	return nil, func() tea.Msg { return leaveMsg{name: name, end: end} }
 }
 
-// endMsg asks the model to propose ending a worker.
-type endMsg struct {
+// leaveMsg asks the model to propose a worker's last day on the team.
+type leaveMsg struct {
 	name string
 	end  time.Time
 }
 
-func (d endDialog) view() string {
+func (d leaveDialog) view() string {
 	return d.field.view()
 }

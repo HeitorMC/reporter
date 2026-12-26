@@ -10,11 +10,12 @@ import (
 )
 
 const workerUsage = `Usage: report worker add NAME --state UF --city CITY [--start DATE] [--end DATE] [flags]
-       report worker end NAME DATE [flags]
+       report worker leave NAME DATE [flags]
        report worker list [flags]
 
-Adds a worker to config.yml, sets the last day they were on the team, or
-lists the team. Dates are YYYY-MM-DD.
+Adds a worker to config.yml, marks the last day of someone who left the
+team (they stay in the months they worked), or lists the team. Dates are
+YYYY-MM-DD.
 
 Flags:
   --config PATH     config file (default config.yml)
@@ -24,20 +25,20 @@ Flags:
 
 func (a App) runWorker(args []string) error {
 	if len(args) == 0 {
-		return usageError{fmt.Errorf("worker needs add, end or list")}
+		return usageError{fmt.Errorf("worker needs add, leave or list")}
 	}
 	switch args[0] {
 	case "add":
 		return a.runWorkerAdd(args[1:])
-	case "end":
-		return a.runWorkerEnd(args[1:])
+	case "leave":
+		return a.runWorkerLeave(args[1:])
 	case "list":
 		return a.runWorkerList(args[1:])
 	case "-h", "--help", "help":
 		fmt.Fprint(a.Stdout, workerUsage)
 		return nil
 	}
-	return usageError{fmt.Errorf("worker %q is not add, end or list", args[0])}
+	return usageError{fmt.Errorf("worker %q is not add, leave or list", args[0])}
 }
 
 func (a App) runWorkerAdd(args []string) error {
@@ -61,9 +62,9 @@ func (a App) runWorkerAdd(args []string) error {
 	return a.propose(o.yes)(o.files().AddWorkers(w))
 }
 
-func (a App) runWorkerEnd(args []string) error {
+func (a App) runWorkerLeave(args []string) error {
 	var o dataOptions
-	fs := newCommandFlags("worker end")
+	fs := newCommandFlags("worker leave")
 	addDataFlags(fs, &o)
 	values, err := a.parseCommand(fs, args, workerUsage, 2, "a worker name and the last day, like 2027-03-31")
 	if err != nil || values == nil {
@@ -73,7 +74,7 @@ func (a App) runWorkerEnd(args []string) error {
 	if err != nil {
 		return usageError{err}
 	}
-	return a.propose(o.yes)(o.files().EndWorker(values[0], end))
+	return a.propose(o.yes)(o.files().LeaveTeam(values[0], end))
 }
 
 func (a App) runWorkerList(args []string) error {

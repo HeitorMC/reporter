@@ -72,8 +72,8 @@ func (m Model) handleStep(msg tea.Msg) (tea.Model, tea.Cmd, bool) {
 	case initMsg:
 		next, cmd := m.proposeInit(msg.header)
 		return next, cmd, true
-	case endMsg:
-		next, cmd := m.proposeEnd(msg)
+	case leaveMsg:
+		next, cmd := m.proposeLeave(msg)
 		return next, cmd, true
 	}
 	next, ok := m.handleState(msg)
@@ -147,9 +147,9 @@ func (m Model) reopenInit() Model {
 	return m
 }
 
-func (m Model) proposeEnd(msg endMsg) (tea.Model, tea.Cmd) {
+func (m Model) proposeLeave(msg leaveMsg) (tea.Model, tea.Cmd) {
 	files := m.deps.Files
-	return m, propose("", func() (store.Change, error) { return files.EndWorker(msg.name, msg.end) })
+	return m, propose("", func() (store.Change, error) { return files.LeaveTeam(msg.name, msg.end) })
 }
 
 func (m Model) reloaded() Model {

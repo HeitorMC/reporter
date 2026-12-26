@@ -71,10 +71,10 @@ func (m Model) teamKey(key string) (tea.Model, tea.Cmd) {
 	}
 	files := m.deps.Files
 	switch key {
-	case "e":
-		m.dialog = newEndDialog(w, m.deps.Today)
+	case "l":
+		m.dialog = newLeaveDialog(w, m.deps.Today)
 	case "d":
-		return m, propose("", func() (store.Change, error) { return files.RemoveWorker(w.Name) })
+		return m, propose("", func() (store.Change, error) { return files.DeleteWorker(w.Name) })
 	}
 	return m, nil
 }

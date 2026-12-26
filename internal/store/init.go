@@ -22,7 +22,7 @@ type Header struct {
 }
 
 const configComment = `Workers and settings for one client. Change it with report worker add,
-report worker end, or by hand.`
+report worker leave, or by hand.`
 
 // Init proposes config.yml for a new client. It refuses when the file exists.
 func (f Files) Init(h Header) (Change, error) {

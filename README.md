@@ -27,7 +27,7 @@ In an empty folder it asks for the report's title and the PDF's file name, then 
 
 | Tab | What you do there |
 |---|---|
-| Team | `a` and type the team: `3 workers. João and Lucas from Natal RN, Marina from Salvador BA`. `e` ends the selected worker, `d` removes one. |
+| Team | `a` and type the team: `3 workers. João and Lucas from Natal RN, Marina from Salvador BA`. `l` marks who left the team: they stay in the months they worked and drop out after their last day. `d` deletes a worker added by mistake: they vanish from every month you write from then on, past ones included, while PDFs already written don't change. |
 | Time off | `a` and type it: `alex off dec 4 and 7, everyone off from dec 23 to jan 3`. Or `n`: pick the worker and the days, typed (the reading shows as you type) or on the calendar after Tab. `d` removes an entry. |
 | Holidays | `f` fetches the state and city holidays of the places the team lives in (asks first; see below). `o` opens a holiday's source, `d` removes a wrong one, `[` `]` change the year. |
 | Month | Asks about each ponto facultativo of the month, then shows the report. `w` writes the PDF, `o` writes and opens it, `[` `]` change the month, `m` jumps to one. |
@@ -75,7 +75,7 @@ Everything the interface does also works as commands, for scripts or if you pref
 ```sh
 report init kooick --title "Acme Software - Kooick" --file-name Kooick
 report worker add "João Lima" --state RN --city Natal [--start 2027-03-08] [--end ...]
-report worker end "João Lima" 2027-03-31
+report worker leave "João Lima" 2027-03-31   # their last day; earlier months keep them
 report worker list
 report off add "Marina Costa" 2027-03-15 2027-03-19 [--label Vacation]
 report off list

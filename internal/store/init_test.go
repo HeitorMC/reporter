@@ -10,7 +10,7 @@ func TestInitWritesAConfigThatLoads(t *testing.T) {
 	files := clientDir(t, nil)
 	mustApply(t, must(t)(files.Init(Header{Title: "Acme Software - Kooick", FileName: "Kooick"})))
 	assertFile(t, "config.yml", `# Workers and settings for one client. Change it with report worker add,
-# report worker end, or by hand.
+# report worker leave, or by hand.
 title: Acme Software - Kooick
 file_name: Kooick
 hours_per_day: 8

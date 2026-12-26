@@ -12,7 +12,7 @@ import (
 const usage = `Usage: report                    (in a terminal: the full-screen interface)
        report [YYYY-MM] [flags]
        report init [DIR] --title TEXT --file-name NAME
-       report worker add|end|list
+       report worker add|leave|list
        report off add|list|remove
        report intake TEXT
        report holidays fetch [YYYY] [flags]
