@@ -8,6 +8,7 @@ package mcpserver
 import (
 	"context"
 	"fmt"
+	"io"
 	"os"
 	"time"
 
@@ -15,6 +16,8 @@ import (
 
 	"github.com/HeitorMC/reporter/internal/calendar"
 	"github.com/HeitorMC/reporter/internal/config"
+	"github.com/HeitorMC/reporter/internal/holidays"
+	"github.com/HeitorMC/reporter/internal/report"
 	"github.com/HeitorMC/reporter/internal/store"
 )
 
@@ -23,6 +26,12 @@ type Deps struct {
 	Files   store.Files
 	Now     func() time.Time
 	Version string
+	// WritePDF writes a month's report.
+	WritePDF func(path string, r report.Report, cfg config.Config) error
+	// NewFetcher makes the holiday fetcher; it fails without an API key.
+	NewFetcher func(model string, progress io.Writer) (holidays.Fetcher, error)
+	// Model is the Ollama model the fetcher uses.
+	Model string
 }
 
 // New makes a server with every tool registered.
@@ -33,6 +42,7 @@ func New(deps Deps) *mcp.Server {
 	mcp.AddTool(s, listTimeOffTool, t.listTimeOff)
 	mcp.AddTool(s, listHolidaysTool, t.listHolidays)
 	mcp.AddTool(s, previewMonthTool, t.previewMonth)
+	addWriteTools(s, t)
 	return s
 }
 

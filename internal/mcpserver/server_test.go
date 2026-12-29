@@ -1,7 +1,10 @@
 package mcpserver
 
 import (
+	"context"
 	"encoding/json"
+	"errors"
+	"io"
 	"os"
 	"strings"
 	"testing"
@@ -9,6 +12,9 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
+	"github.com/HeitorMC/reporter/internal/config"
+	"github.com/HeitorMC/reporter/internal/holidays"
+	"github.com/HeitorMC/reporter/internal/report"
 	"github.com/HeitorMC/reporter/internal/store"
 )
 
@@ -28,11 +34,48 @@ func clientFolder(t *testing.T) string {
 	return dir
 }
 
+// fakes stand in for the PDF writer and the holiday fetcher.
+type fakes struct {
+	pdfs    []string
+	fetcher *cannedFetcher
+}
+
+func (f *fakes) writePDF(path string, _ report.Report, _ config.Config) error {
+	f.pdfs = append(f.pdfs, path)
+	return nil
+}
+
+func (f *fakes) newFetcher(string, io.Writer) (holidays.Fetcher, error) {
+	if f.fetcher == nil {
+		return nil, errors.New("OLLAMA_API_KEY is not set")
+	}
+	return f.fetcher, nil
+}
+
+// cannedFetcher answers every place with the same candidates.
+type cannedFetcher struct {
+	candidates []holidays.Candidate
+	asked      []string
+}
+
+func (c *cannedFetcher) Fetch(_ context.Context, _ int, state, city string) (holidays.Answer, error) {
+	c.asked = append(c.asked, state+"/"+city)
+	var a holidays.Answer
+	for _, cand := range c.candidates {
+		a.Entries = append(a.Entries, holidays.Entry{Normalized: cand})
+	}
+	return a, nil
+}
+
 // connect starts the server on dir and returns a client session talking to
 // it over the SDK's in-memory transport.
 func connect(t *testing.T, dir string) *mcp.ClientSession {
+	return connectWith(t, dir, &fakes{})
+}
+
+func connectWith(t *testing.T, dir string, f *fakes) *mcp.ClientSession {
 	t.Helper()
-	server := New(Deps{Files: store.InDir(dir), Now: fixedNow, Version: "test"})
+	server := New(Deps{Files: store.InDir(dir), Now: fixedNow, Version: "test", WritePDF: f.writePDF, NewFetcher: f.newFetcher, Model: "test-model"})
 	serverEnd, clientEnd := mcp.NewInMemoryTransports()
 	if _, err := server.Connect(t.Context(), serverEnd, nil); err != nil {
 		t.Fatal(err)
@@ -88,7 +131,7 @@ func text(res *mcp.CallToolResult) string {
 	return strings.Join(parts, "\n")
 }
 
-func TestListsTheReadTools(t *testing.T) {
+func TestListsTheTools(t *testing.T) {
 	res, err := connect(t, clientFolder(t)).ListTools(t.Context(), nil)
 	if err != nil {
 		t.Fatal(err)
@@ -96,8 +139,14 @@ func TestListsTheReadTools(t *testing.T) {
 	var names []string
 	for _, tool := range res.Tools {
 		names = append(names, tool.Name)
+		schema, _ := json.Marshal(tool.InputSchema)
+		writes := !strings.HasPrefix(tool.Name, "get_") && !strings.HasPrefix(tool.Name, "list_") && tool.Name != "preview_month"
+		if writes != strings.Contains(string(schema), `"confirm"`) {
+			t.Errorf("%s: write tool %v, but its schema is %s", tool.Name, writes, schema)
+		}
 	}
-	if got := strings.Join(names, ","); got != "get_team,list_holidays,list_time_off,preview_month" {
+	want := "add_time_off,add_workers,answer_ponto,fetch_holidays,get_team,intake,leave_team,list_holidays,list_time_off,preview_month,remove_holiday,remove_time_off,write_pdf"
+	if got := strings.Join(names, ","); got != want {
 		t.Errorf("tools = %s", got)
 	}
 }

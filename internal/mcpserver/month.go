@@ -58,24 +58,36 @@ type PontoDay struct {
 }
 
 func (t tools) previewMonth(_ context.Context, _ *mcp.CallToolRequest, in MonthInput) (*mcp.CallToolResult, MonthPreview, error) {
-	cfg, err := t.config()
+	m, err := t.loadMonth(in.Month)
 	if err != nil {
 		return nil, MonthPreview{}, err
 	}
-	start, err := t.monthStart(cfg, in.Month)
+	out, err := buildPreview(m.cfg, m.input, m.warnings)
+	return nil, out, err
+}
+
+// loadedMonth is what one month's report is built from.
+type loadedMonth struct {
+	cfg      config.Config
+	input    report.Input
+	warnings []string
+}
+
+func (t tools) loadMonth(text string) (loadedMonth, error) {
+	cfg, err := t.config()
 	if err != nil {
-		return nil, MonthPreview{}, err
+		return loadedMonth{}, err
+	}
+	start, err := t.monthStart(cfg, text)
+	if err != nil {
+		return loadedMonth{}, err
 	}
 	local, warnings, err := month.Holidays(t.deps.Files.HolidaysDir, start.Year())
 	if err != nil {
-		return nil, MonthPreview{}, err
+		return loadedMonth{}, err
 	}
-	reportIn, err := month.Input(cfg, t.deps.Files.TimeOff, local, start)
-	if err != nil {
-		return nil, MonthPreview{}, err
-	}
-	out, err := buildPreview(cfg, reportIn, warnings)
-	return nil, out, err
+	in, err := month.Input(cfg, t.deps.Files.TimeOff, local, start)
+	return loadedMonth{cfg: cfg, input: in, warnings: warnings}, err
 }
 
 func (t tools) monthStart(cfg config.Config, text string) (time.Time, error) {

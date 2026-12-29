@@ -11,7 +11,7 @@ Who is on the client team, where they live, and the days each of them took off.
 **One line:** the people billed to the client, each with a location and the dates they joined or left the team.
 **Language:** worker, name, state, city, start date, end date (the last day; a worker who left the team), leave, delete (only for a worker added by mistake).
 **Owns:** the worker list in `config.yml`. Names are unique. Every worker has a state and a city. A worker counts only between their start and end dates. Someone who leaves gets an end date (`leave`), so months they worked keep them; deleting a worker is only for one added by mistake, since every month computed afterwards loses them. Order in the file doesn't matter: reports sort by name.
-**Contracts:** `config.yml` (`workers:` list), read by `monthly-report` and `local-holidays`; `report init`, `report worker add|leave|list`, `report intake "<text>"` (names with "from <city> <UF>"); the Team tab of the full-screen interface (`report` alone in a terminal), which also starts a client in an empty folder. Every write goes through `internal/store`, which shows the change and asks first; the MCP tool `get_team` (`report mcp`).
+**Contracts:** `config.yml` (`workers:` list), read by `monthly-report` and `local-holidays`; `report init`, `report worker add|leave|list`, `report intake "<text>"` (names with "from <city> <UF>"); the Team tab of the full-screen interface (`report` alone in a terminal), which also starts a client in an empty folder. Every write goes through `internal/store`, which shows the change and asks first; the MCP tools `get_team`, `add_workers` and `leave_team` (`report mcp`; writes only with `confirm: true`).
 **Who acts:** the report author, with the commands or by editing the file. No permissions.
 **Is not:** the days a worker took off (`time-off`), or the holidays a location has (`local-holidays`).
 **Lives in:** `config.yml` (gitignored), `config.example.yml`, `internal/config/` (loading), `internal/store/` (writing), `internal/intake/` (reading typed text), `internal/tui/` (Team tab, start questions), `internal/cli/` (`init`, `worker`, `intake`), `internal/mcpserver/` (MCP tool).
@@ -23,7 +23,7 @@ Who is on the client team, where they live, and the days each of them took off.
 **One line:** days a worker didn't work that no calendar can predict, like PTO.
 **Language:** PTO, day off, label, date range, ponto facultativo off or worked.
 **Owns:** `time_off.yml`. Each entry names a worker from `workers`, a label and one date or a range. Weekends inside a range don't count. It also holds the team's off or worked answer for each ponto facultativo.
-**Contracts:** `time_off.yml`; `report off add|list|remove` (entries numbered in file order); `report intake "<text>"` ("alex off dec 4 and 7", "todos de férias de 23/12 a 03/01"); the Time off tab of the full-screen interface, with typed dates read as they're typed and a calendar that marks holidays, pontos facultativos and days already off; the `e` key in the preview opens it in `$EDITOR`; the CLI asks for a missing ponto facultativo answer and writes it here. Every write goes through `internal/store`; the MCP tool `list_time_off` (`report mcp`).
+**Contracts:** `time_off.yml`; `report off add|list|remove` (entries numbered in file order); `report intake "<text>"` ("alex off dec 4 and 7", "todos de férias de 23/12 a 03/01"); the Time off tab of the full-screen interface, with typed dates read as they're typed and a calendar that marks holidays, pontos facultativos and days already off; the `e` key in the preview opens it in `$EDITOR`; the CLI asks for a missing ponto facultativo answer and writes it here. Every write goes through `internal/store`; the MCP tools `list_time_off`, `add_time_off`, `remove_time_off`, `answer_ponto` and `intake` (`report mcp`; writes only with `confirm: true`).
 **Who acts:** the report author, every month.
 **Is not:** holidays, national or local (`national-holidays`, `local-holidays`). It doesn't compute worked days (`monthly-report`).
 **Lives in:** `time_off.yml` (gitignored), `time_off.example.yml`, `internal/config/` (loading), `internal/store/` (writing), `internal/intake/` (reading typed text), `internal/tui/` (Time off tab, date field, calendar), `internal/cli/` (`off`, `intake`, ponto prompt), `internal/mcpserver/` (MCP tool).
@@ -51,7 +51,7 @@ Which weekdays are holidays, and for whom.
 **One line:** state and city holidays for the places workers live, fetched once a year and reviewed.
 **Language:** state holiday, city holiday (both set by law), source URL, fetch, review.
 **Owns:** `holidays/<year>.yml`. Every entry has a date, name, scope, kind and source URL. Dates fall in the file's year and nothing repeats. Only holidays set by law are fetched: decree pontos facultativos and entries on national holidays are dropped with a note; a city holiday on a national ponto facultativo date (Curitiba's Corpus Christi) is kept.
-**Contracts:** `report holidays fetch [YYYY] [--force] [--model] [--trace DIR]` (a JSON trace per place: research, raw answer, normalized entries, kept, dropped with reason codes; `traces/` is gitignored); Ollama Cloud `/api/chat`, `/api/web_search`, `/api/web_fetch` with `OLLAMA_API_KEY` from the environment or a gitignored `.env`; `REPORT_OLLAMA_URL` overrides the base URL; the MCP tool `list_holidays` (`report mcp`).
+**Contracts:** `report holidays fetch [YYYY] [--force] [--model] [--trace DIR]` (a JSON trace per place: research, raw answer, normalized entries, kept, dropped with reason codes; `traces/` is gitignored); Ollama Cloud `/api/chat`, `/api/web_search`, `/api/web_fetch` with `OLLAMA_API_KEY` from the environment or a gitignored `.env`; `REPORT_OLLAMA_URL` overrides the base URL; the MCP tools `list_holidays`, `remove_holiday` and `fetch_holidays`, which spends the key and always asks first (`report mcp`; writes only with `confirm: true`).
 **Who acts:** the report author, once a year and when a worker in a new city joins. The author reviews the file before the report uses it.
 **Is not:** called during a monthly report (`monthly-report` reads the reviewed file). Not national holidays (`national-holidays`). Not decree days off; one the team takes goes in `time-off`.
 **Lives in:** `internal/store/` (removing one holiday by hand), `internal/tui/` (Holidays tab: fetch after asking, open a source, remove), `internal/holidays/` (file; `Updater`, the fetch loop the command and the interface share; research and answer steps; `Normalize`, which maps the model's own field names, dates and labels to ours; checks with reason codes), `internal/ollama/` (HTTP client), `internal/cli/fetch.go`, `holidays/` (gitignored), `holidays.example.yml`, `internal/mcpserver/` (MCP tool).
@@ -91,11 +91,11 @@ The monthly report: the numbers, the preview and the PDF.
 **One line:** the one-page A4 PDF sent to the boss, matching the Google Docs layout.
 **Language:** PDF, `YYYY-MM_Globex.pdf`.
 **Owns:** the layout: bold title, month, two bordered tables with numbers aligned right, in Arial or the embedded Liberation Sans fallback.
-**Contracts:** writes `YYYY-MM_Globex.pdf`; `--open` opens it with `xdg-open`; in the Month tab, `w` writes it and `o` writes and opens it.
+**Contracts:** writes `YYYY-MM_Globex.pdf`; `--open` opens it with `xdg-open`; in the Month tab, `w` writes it and `o` writes and opens it; the MCP tool `write_pdf`, which writes only inside the client folder and only with `confirm: true`.
 **Who acts:** the report author.
 **Is not:** sending the PDF anywhere. The author emails it.
-**Lives in:** `internal/pdf/` (Liberation Sans and its license in `internal/pdf/fonts/`), `cmd/report/`.
-**Decisions:** 202611292324-draw-the-pdf-with-go-pdf-fpdf (fpdf, font fallback).
+**Lives in:** `internal/pdf/` (Liberation Sans and its license in `internal/pdf/fonts/`), `cmd/report/`, `internal/mcpserver/` (MCP tool).
+**Decisions:** 202611292324-draw-the-pdf-with-go-pdf-fpdf (fpdf, font fallback) · 202612290934-serve-the-client-folder-to-agents-over-mcp-writes-proposed-then-confirmed (agents over MCP).
 **State:** built. Text positions match the hand-made September PDF to within 0.01pt; falls back to the embedded Liberation Sans when Arial isn't installed.
 
 # Declared, not built

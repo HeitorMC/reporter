@@ -5,6 +5,7 @@ import (
 	"context"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"runtime/debug"
 	"time"
 
@@ -36,7 +37,14 @@ func main() {
 		NewReader:  cli.NewOllamaReader(os.Getenv, ".env"),
 		TUI:        tui.Run,
 		MCP: func(ctx context.Context, dir string) error {
-			return mcpserver.ServeStdio(ctx, dir, mcpserver.Deps{Now: time.Now, Version: version()})
+			return mcpserver.ServeStdio(ctx, dir, mcpserver.Deps{
+				Now: time.Now, Version: version(), Model: cli.DefaultModel,
+				WritePDF: func(path string, r report.Report, cfg config.Config) error {
+					return pdf.Write(path, r, cfg.Title, fonts)
+				},
+				// The key lives in the client folder's .env, like for the TUI.
+				NewFetcher: cli.NewOllamaFetcher(os.Getenv, filepath.Join(dir, ".env")),
+			})
 		},
 	}
 	code := app.Run(ctx, os.Args[1:])
