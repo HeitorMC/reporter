@@ -8,7 +8,7 @@ Accepted
 
 `report mcp` serves a client folder to AI agents with read tools and write tools that only write after `confirm: true` (202612290934-serve-the-client-folder-to-agents-over-mcp-writes-proposed-then-confirmed). The tools alone don't tell an agent the routine: show each diff before confirming, ask about pontos facultativos instead of guessing, ask before spending the Ollama key, use leave_team for someone who left.
 
-The first plan put that routine in a Claude Code plugin with a skill. In December 2026 the user, who works in Claude Code, asked for no lock-in to one vendor: coworkers may use Codex, Hermes Agent, Antigravity, Gemini CLI, VS Code, Cursor or others. Every one of those speaks MCP, and MCP has two places a server can put guidance: the `instructions` string sent on initialize, and prompts the server offers by name.
+The first plan put that routine in a Claude Code plugin with a skill. In December 2026 the user, who works in Claude Code, asked for no lock-in to one vendor: coworkers may use Codex, Hermes Agent, Antigravity, OpenCode or others. Every one of those speaks MCP, and MCP has two places a server can put guidance: the `instructions` string sent on initialize, and prompts the server offers by name.
 
 ## Decision
 

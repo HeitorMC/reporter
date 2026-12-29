@@ -76,48 +76,33 @@ In the agent panel's menu, open MCP Servers, then Manage MCP Servers, then View 
 
 [Antigravity MCP docs](https://antigravity.google/docs/mcp)
 
-## Gemini CLI
+## OpenCode
 
-In `~/.gemini/settings.json`, or `.gemini/settings.json` in a project:
+```sh
+opencode mcp add report --global -- report mcp --dir /home/me/reports/kooick
+```
+
+Without `--global` it goes into the project's configuration. By hand, in `opencode.json`:
 
 ```json
 {
-  "mcpServers": {
-    "report": {
-      "command": "report",
-      "args": ["mcp", "--dir", "/home/me/reports/kooick"]
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "servers": {
+      "report": {
+        "type": "local",
+        "command": ["report", "mcp", "--dir", "/home/me/reports/kooick"]
+      }
     }
   }
 }
 ```
 
-[Gemini CLI MCP docs](https://geminicli.com/docs/tools/mcp-server)
-
-## VS Code
-
-In `.vscode/mcp.json`, or the user profile's `mcp.json`. VS Code uses `servers`, not `mcpServers`:
-
-```json
-{
-  "servers": {
-    "report": {
-      "type": "stdio",
-      "command": "report",
-      "args": ["mcp", "--dir", "/home/me/reports/kooick"]
-    }
-  }
-}
-```
-
-[VS Code MCP configuration reference](https://code.visualstudio.com/docs/copilot/reference/mcp-configuration)
-
-## Cursor
-
-In `~/.cursor/mcp.json`, or `.cursor/mcp.json` in a project, the same `mcpServers` shape as Gemini CLI above. [Cursor MCP docs](https://cursor.com/docs/mcp)
+The command is one array: the executable followed by its arguments. OpenCode 1.x put servers straight under `mcp`, without `servers`, and the two forms don't mix; check `opencode --version`. [OpenCode MCP docs](https://opencode.ai/docs/mcp-servers)
 
 ## Any other agent
 
-Look for the place it lists MCP servers and add a stdio server whose command is `report` with the arguments `mcp --dir <client folder>`. Most agents use the `mcpServers` shape above.
+Look for the place it lists MCP servers and add a local (stdio) server whose command is `report` with the arguments `mcp --dir <client folder>`. Many agents use the `mcpServers` shape shown for Antigravity.
 
 ## Trying it
 

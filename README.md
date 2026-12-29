@@ -106,7 +106,7 @@ report mcp --dir ~/reports/kooick              # for an AI agent; see docs/agent
 
 ## With an AI agent
 
-`report mcp --dir <client folder>` is a standard MCP server, so any agent that speaks MCP can keep the team, the time off and the holidays, and build the month: Claude Code, Codex, Hermes Agent, Antigravity, Gemini CLI, VS Code, Cursor and others. Every change is shown as a diff and written only after you agree, and the server itself tells the agent to ask before spending your Ollama key or guessing a ponto facultativo. A `monthly_report` prompt walks through a whole month.
+`report mcp --dir <client folder>` is a standard MCP server, so any agent that speaks MCP can keep the team, the time off and the holidays, and build the month: Claude Code, Codex, Hermes Agent, Antigravity, OpenCode and others. Every change is shown as a diff and written only after you agree, and the server itself tells the agent to ask before spending your Ollama key or guessing a ponto facultativo. A `monthly_report` prompt walks through a whole month.
 
 [docs/agents.md](docs/agents.md) shows how to register it in each agent.
 
