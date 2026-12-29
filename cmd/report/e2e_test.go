@@ -653,3 +653,14 @@ func TestE2EMCPFetchesHolidaysAfterConfirm(t *testing.T) {
 		t.Errorf("applied %v, holidays/2026.yml:\n%s", w.Applied, readFile(t, filepath.Join(dir, "holidays", "2026.yml")))
 	}
 }
+
+func TestE2EMCPGuidesAnyAgent(t *testing.T) {
+	s := mcpSession(t, workspace(t))
+	if got := s.InitializeResult().Instructions; !strings.Contains(got, "call the tool again with confirm: true only after they agree") {
+		t.Errorf("instructions:\n%s", got)
+	}
+	res, err := s.GetPrompt(t.Context(), &mcp.GetPromptParams{Name: "monthly_report", Arguments: map[string]string{"month": "2026-09"}})
+	if err != nil || !strings.HasPrefix(res.Messages[0].Content.(*mcp.TextContent).Text, "Help me build the hours report for 2026-09.") {
+		t.Errorf("prompt: %+v, %v", res, err)
+	}
+}

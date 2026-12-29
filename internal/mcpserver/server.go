@@ -36,8 +36,9 @@ type Deps struct {
 
 // New makes a server with every tool registered.
 func New(deps Deps) *mcp.Server {
-	s := mcp.NewServer(&mcp.Implementation{Name: "report", Title: "Monthly hours report", Version: deps.Version}, nil)
+	s := mcp.NewServer(&mcp.Implementation{Name: "report", Title: "Monthly hours report", Version: deps.Version}, &mcp.ServerOptions{Instructions: instructions})
 	t := tools{deps: deps}
+	s.AddPrompt(monthlyReportPrompt, t.monthlyReport)
 	mcp.AddTool(s, getTeamTool, t.getTeam)
 	mcp.AddTool(s, listTimeOffTool, t.listTimeOff)
 	mcp.AddTool(s, listHolidaysTool, t.listHolidays)
