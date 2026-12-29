@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"maps"
 	"os"
 	"slices"
 	"time"
@@ -50,6 +51,11 @@ func (e TimeOffEntry) Covers(day time.Time) bool {
 func (t TimeOff) PontoAnswer(day time.Time) (PontoAnswer, bool) {
 	answer, ok := t.pontos[day.Format(time.DateOnly)]
 	return answer, ok
+}
+
+// PontoAnswers returns every answer, keyed by YYYY-MM-DD. The map is a copy.
+func (t TimeOff) PontoAnswers() map[string]PontoAnswer {
+	return maps.Clone(t.pontos)
 }
 
 type rawTimeOff struct {

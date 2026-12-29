@@ -5,12 +5,14 @@ import (
 	"context"
 	"os"
 	"os/signal"
+	"runtime/debug"
 	"time"
 
 	"golang.org/x/term"
 
 	"github.com/HeitorMC/reporter/internal/cli"
 	"github.com/HeitorMC/reporter/internal/config"
+	"github.com/HeitorMC/reporter/internal/mcpserver"
 	"github.com/HeitorMC/reporter/internal/pdf"
 	"github.com/HeitorMC/reporter/internal/report"
 	"github.com/HeitorMC/reporter/internal/tui"
@@ -33,8 +35,21 @@ func main() {
 		NewFetcher: cli.NewOllamaFetcher(os.Getenv, ".env"),
 		NewReader:  cli.NewOllamaReader(os.Getenv, ".env"),
 		TUI:        tui.Run,
+		MCP: func(ctx context.Context, dir string) error {
+			return mcpserver.ServeStdio(ctx, dir, mcpserver.Deps{Now: time.Now, Version: version()})
+		},
 	}
 	code := app.Run(ctx, os.Args[1:])
 	stop()
 	os.Exit(code)
+}
+
+// version is the module version go install recorded, or "dev" for a local
+// build.
+func version() string {
+	info, ok := debug.ReadBuildInfo()
+	if !ok || info.Main.Version == "" || info.Main.Version == "(devel)" {
+		return "dev"
+	}
+	return info.Main.Version
 }

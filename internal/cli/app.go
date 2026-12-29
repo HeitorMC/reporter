@@ -44,6 +44,9 @@ type App struct {
 	NewReader func(model string) (intake.Reader, error)
 	// TUI runs the full-screen interface until the person quits.
 	TUI func(deps tui.Deps) error
+	// MCP serves the client folder dir to an agent on stdin and stdout until
+	// the agent disconnects.
+	MCP func(ctx context.Context, dir string) error
 }
 
 // usageError is a mistake on the command line, which exits with code 2.
@@ -91,6 +94,7 @@ func (a App) subcommands(ctx context.Context) map[string]func([]string) error {
 		"worker":   a.runWorker,
 		"off":      a.runOff,
 		"intake":   func(args []string) error { return a.runIntake(ctx, args) },
+		"mcp":      func(args []string) error { return a.runMCP(ctx, args) },
 	}
 }
 

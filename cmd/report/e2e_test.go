@@ -20,6 +20,8 @@ import (
 	"sync/atomic"
 	"testing"
 	"time"
+
+	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
 var binary string
@@ -540,5 +542,43 @@ func TestE2EWorkerLeaveKeepsTheMonthsTheyWorked(t *testing.T) {
 	october := runReport(t, dir, "", "2026-10", "--dry-run")
 	if strings.Contains(october.stdout, "Ana Souza") {
 		t.Errorf("October still shows Ana:\n%s", october.stdout)
+	}
+}
+
+func TestE2EMCPServesTheReport(t *testing.T) {
+	dir := workspace(t)
+	client := mcp.NewClient(&mcp.Implementation{Name: "e2e", Version: "test"}, nil)
+	session, err := client.Connect(t.Context(), &mcp.CommandTransport{Command: exec.Command(binary, "mcp", "--dir", dir)}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer session.Close()
+	tools, err := session.ListTools(t.Context(), nil)
+	if err != nil || len(tools.Tools) != 4 {
+		t.Fatalf("tools %+v, err %v", tools, err)
+	}
+	res, err := session.CallTool(t.Context(), &mcp.CallToolParams{Name: "preview_month", Arguments: map[string]any{"month": "2026-09"}})
+	if err != nil || res.IsError {
+		t.Fatalf("preview_month: %+v, %v", res, err)
+	}
+	var got struct {
+		Worked []struct {
+			Name  string `json:"name"`
+			Days  int    `json:"days"`
+			Hours int    `json:"hours"`
+		} `json:"worked"`
+		Preview string `json:"preview"`
+	}
+	data, _ := json.Marshal(res.StructuredContent)
+	if err := json.Unmarshal(data, &got); err != nil {
+		t.Fatal(err)
+	}
+	var days []string
+	for _, w := range got.Worked {
+		days = append(days, fmt.Sprintf("%s %d %d", w.Name, w.Days, w.Hours))
+	}
+	want := []string{"Ana Souza 21 168", "Bruno Lima 21 168", "Carla Mendes 21 168", "Diego Rocha 19 152"}
+	if !slices.Equal(days, want) || !strings.Contains(got.Preview, "Nossa Senhora da Graça (08/sep)") {
+		t.Errorf("preview_month = %q\n%s", days, got.Preview)
 	}
 }

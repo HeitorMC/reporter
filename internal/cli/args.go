@@ -16,6 +16,7 @@ const usage = `Usage: report                    (in a terminal: the full-screen 
        report off add|list|remove
        report intake TEXT
        report holidays fetch [YYYY] [flags]
+       report mcp [--dir DIR]           (for AI agents)
 
 Builds the hours worked report for a month (the current month by default),
 shows it, and asks before writing the PDF. The other commands set up a
