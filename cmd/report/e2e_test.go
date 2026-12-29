@@ -20,6 +20,8 @@ import (
 	"sync/atomic"
 	"testing"
 	"time"
+
+	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
 var binary string
@@ -540,5 +542,125 @@ func TestE2EWorkerLeaveKeepsTheMonthsTheyWorked(t *testing.T) {
 	october := runReport(t, dir, "", "2026-10", "--dry-run")
 	if strings.Contains(october.stdout, "Ana Souza") {
 		t.Errorf("October still shows Ana:\n%s", october.stdout)
+	}
+}
+
+func TestE2EMCPServesTheReport(t *testing.T) {
+	dir := workspace(t)
+	session := mcpSession(t, dir)
+	tools, err := session.ListTools(t.Context(), nil)
+	if err != nil || len(tools.Tools) != 13 {
+		t.Fatalf("tools %+v, err %v", tools, err)
+	}
+	res, err := session.CallTool(t.Context(), &mcp.CallToolParams{Name: "preview_month", Arguments: map[string]any{"month": "2026-09"}})
+	if err != nil || res.IsError {
+		t.Fatalf("preview_month: %+v, %v", res, err)
+	}
+	var got struct {
+		Worked []struct {
+			Name  string `json:"name"`
+			Days  int    `json:"days"`
+			Hours int    `json:"hours"`
+		} `json:"worked"`
+		Preview string `json:"preview"`
+	}
+	data, _ := json.Marshal(res.StructuredContent)
+	if err := json.Unmarshal(data, &got); err != nil {
+		t.Fatal(err)
+	}
+	var days []string
+	for _, w := range got.Worked {
+		days = append(days, fmt.Sprintf("%s %d %d", w.Name, w.Days, w.Hours))
+	}
+	want := []string{"Ana Souza 21 168", "Bruno Lima 21 168", "Carla Mendes 21 168", "Diego Rocha 19 152"}
+	if !slices.Equal(days, want) || !strings.Contains(got.Preview, "Nossa Senhora da Graça (08/sep)") {
+		t.Errorf("preview_month = %q\n%s", days, got.Preview)
+	}
+}
+
+// mcpSession starts report mcp on dir as a subprocess and connects an MCP
+// client to it.
+func mcpSession(t *testing.T, dir string, env ...string) *mcp.ClientSession {
+	t.Helper()
+	cmd := exec.Command(binary, "mcp", "--dir", dir)
+	cmd.Env = ollamaEnv(env...)
+	client := mcp.NewClient(&mcp.Implementation{Name: "e2e", Version: "test"}, nil)
+	session, err := client.Connect(t.Context(), &mcp.CommandTransport{Command: cmd}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { session.Close() })
+	return session
+}
+
+// callMCP calls a tool and decodes its structured result.
+func callMCP(t *testing.T, s *mcp.ClientSession, tool string, args map[string]any, out any) {
+	t.Helper()
+	res, err := s.CallTool(t.Context(), &mcp.CallToolParams{Name: tool, Arguments: args})
+	if err != nil || res.IsError {
+		t.Fatalf("%s: %+v, %v", tool, res, err)
+	}
+	data, _ := json.Marshal(res.StructuredContent)
+	if err := json.Unmarshal(data, out); err != nil {
+		t.Fatalf("%s returned %s: %v", tool, data, err)
+	}
+}
+
+type mcpWrite struct {
+	Applied bool `json:"applied"`
+}
+
+func TestE2EMCPWritesAfterConfirm(t *testing.T) {
+	dir := workspace(t)
+	s := mcpSession(t, dir)
+	var w mcpWrite
+	callMCP(t, s, "add_workers", map[string]any{"workers": []map[string]any{{"name": "João Lima", "state": "RN", "city": "Natal"}}}, &w)
+	if w.Applied || strings.Contains(readFile(t, filepath.Join(dir, "config.yml")), "João") {
+		t.Fatal("add_workers wrote without confirm")
+	}
+	callMCP(t, s, "add_workers", map[string]any{"workers": []map[string]any{{"name": "João Lima", "state": "RN", "city": "Natal"}}, "confirm": true}, &w)
+	callMCP(t, s, "add_time_off", map[string]any{"entries": []map[string]any{{"worker": "João Lima", "from": "2026-10-19", "to": "2026-10-23"}}, "confirm": true}, &w)
+	var month struct {
+		Preview string `json:"preview"`
+	}
+	callMCP(t, s, "preview_month", map[string]any{"month": "2026-10"}, &month)
+	if !strings.Contains(month.Preview, "│ João Lima    │          16 │          128 │") || !strings.Contains(month.Preview, "PTO (19/oct - 23/oct)") {
+		t.Errorf("October preview:\n%s", month.Preview)
+	}
+}
+
+func TestE2EMCPWritesTheSeptemberPDF(t *testing.T) {
+	dir := workspace(t)
+	var w mcpWrite
+	callMCP(t, mcpSession(t, dir), "write_pdf", map[string]any{"month": "2026-09", "confirm": true}, &w)
+	got := poppler(t, "pdftotext", "-layout", filepath.Join(dir, "2026-09_Globex.pdf"), "-")
+	if want := readFile(t, filepath.Join("testdata", "september-pdf.txt")); !w.Applied || got != want {
+		t.Errorf("applied %v, PDF text:\n%s\nwant:\n%s", w.Applied, got, want)
+	}
+}
+
+func TestE2EMCPFetchesHolidaysAfterConfirm(t *testing.T) {
+	dir := workspace(t)
+	fake := &fakeOllama{}
+	s := mcpSession(t, dir, "OLLAMA_API_KEY=test-key", "REPORT_OLLAMA_URL="+fake.start(t))
+	var w mcpWrite
+	callMCP(t, s, "fetch_holidays", map[string]any{"year": 2026}, &w)
+	if w.Applied || fake.requests.Load() != 0 {
+		t.Fatalf("fetched without confirm: %d requests", fake.requests.Load())
+	}
+	callMCP(t, s, "fetch_holidays", map[string]any{"year": 2026, "confirm": true}, &w)
+	if !w.Applied || !strings.Contains(readFile(t, filepath.Join(dir, "holidays", "2026.yml")), "Revolução Constitucionalista") {
+		t.Errorf("applied %v, holidays/2026.yml:\n%s", w.Applied, readFile(t, filepath.Join(dir, "holidays", "2026.yml")))
+	}
+}
+
+func TestE2EMCPGuidesAnyAgent(t *testing.T) {
+	s := mcpSession(t, workspace(t))
+	if got := s.InitializeResult().Instructions; !strings.Contains(got, "call the tool again with confirm: true only after they agree") {
+		t.Errorf("instructions:\n%s", got)
+	}
+	res, err := s.GetPrompt(t.Context(), &mcp.GetPromptParams{Name: "monthly_report", Arguments: map[string]string{"month": "2026-09"}})
+	if err != nil || !strings.HasPrefix(res.Messages[0].Content.(*mcp.TextContent).Text, "Help me build the hours report for 2026-09.") {
+		t.Errorf("prompt: %+v, %v", res, err)
 	}
 }

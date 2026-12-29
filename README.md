@@ -2,6 +2,8 @@
 
 `report` builds the monthly hours worked report for a client: how many days and hours each worker worked, and which days they had off and why. It writes it as a one-page A4 PDF laid out like the hand-made Google Docs version.
 
+There are three ways to use it: the full-screen interface (`report` in a terminal), the commands, or an AI agent over MCP (`report mcp`).
+
 ## Install
 
 Needs Go 1.27.
@@ -83,6 +85,7 @@ report off remove 2
 report intake "Marina off 15 to 19 mar"      # a sentence, read like in the interface
 report 2026-09                               # a month: preview, then asks before the PDF
 report holidays fetch 2027
+report mcp --dir ~/reports/kooick              # for an AI agent; see docs/agents.md
 ```
 
 | Flag for `report YYYY-MM` | |
@@ -100,6 +103,12 @@ report holidays fetch 2027
 | `--trace DIR` | a JSON trace per place: searches, pages read, the raw and normalized answer, what was kept and dropped |
 
 `report` alone opens the interface only when it runs in a terminal; with any argument, or without a terminal, it's the command line.
+
+## With an AI agent
+
+`report mcp --dir <client folder>` is a standard MCP server, so any agent that speaks MCP can keep the team, the time off and the holidays, and build the month: Claude Code, Codex, Hermes Agent, Antigravity, OpenCode and others. Every change is shown as a diff and written only after you agree, and the server itself tells the agent to ask before spending your Ollama key or guessing a ponto facultativo. A `monthly_report` prompt walks through a whole month.
+
+[docs/agents.md](docs/agents.md) shows how to register it in each agent.
 
 ## The files
 
@@ -121,6 +130,7 @@ cmd/report            wiring: terminal, clock, fonts, Ollama
 internal/
   tui                 the full-screen interface (Bubble Tea v2)
   cli                 commands, the preview loop, prompts
+  mcpserver           report mcp: tools, instructions and a prompt for AI agents
   intake              reads typed sentences into workers and time off
   store               the one writer of the data files: propose, show, apply
   config              config.yml and time_off.yml, validated in one place

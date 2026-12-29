@@ -156,3 +156,17 @@ func TestNoArgumentsWithoutATerminalKeepsTheReport(t *testing.T) {
 		t.Errorf("TUI runs %d, stderr %q", len(r.tuiRuns), r.stderr)
 	}
 }
+
+func TestMCPServesTheGivenFolder(t *testing.T) {
+	r := newTestRun(t, false)
+	if code := r.app.Run(t.Context(), []string{"mcp", "--dir", r.dir}); code != 0 {
+		t.Fatalf("exit %d, stderr %q", code, r.stderr)
+	}
+	r.app.Run(t.Context(), []string{"mcp"})
+	if len(r.mcpDirs) != 2 || r.mcpDirs[0] != r.dir || r.mcpDirs[1] != "." {
+		t.Errorf("served %q", r.mcpDirs)
+	}
+	if code := r.app.Run(t.Context(), []string{"mcp", "extra"}); code != 2 || !strings.Contains(r.stderr.String(), "mcp needs only --dir") {
+		t.Errorf("exit %d, stderr %q", code, r.stderr)
+	}
+}

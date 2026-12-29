@@ -124,6 +124,7 @@ type testRun struct {
 	fetcher  *scriptedFetcher
 	reader   *scriptedReader
 	tuiRuns  []tui.Deps
+	mcpDirs  []string
 }
 
 func newTestRun(t *testing.T, interactive bool, answers ...string) *testRun {
@@ -131,7 +132,7 @@ func newTestRun(t *testing.T, interactive bool, answers ...string) *testRun {
 	r := &testRun{t: t, dir: copyTestdata(t), stdout: &strings.Builder{}, stderr: &strings.Builder{},
 		prompter: &scriptedPrompter{answers: answers}, editor: &recordingEditor{}, pdf: &recordingPDFWriter{}, opener: &recordingOpener{}, fetcher: &scriptedFetcher{}, reader: &scriptedReader{}}
 	r.app = App{Stdout: r.stdout, Stderr: r.stderr, Now: fixedClock(time.Date(2026, time.September, 30, 12, 0, 0, 0, time.UTC)),
-		Prompter: r.prompter, Interactive: interactive, Edit: r.editor.edit, WritePDF: r.pdf.write, Open: r.opener.open, NewFetcher: r.newFetcher, NewReader: r.newReader, TUI: r.runTUI}
+		Prompter: r.prompter, Interactive: interactive, Edit: r.editor.edit, WritePDF: r.pdf.write, Open: r.opener.open, NewFetcher: r.newFetcher, NewReader: r.newReader, TUI: r.runTUI, MCP: r.runMCP}
 	return r
 }
 
@@ -151,6 +152,12 @@ func (r *testRun) newReader(model string) (intake.Reader, error) {
 // runTUI records how the TUI would have been opened.
 func (r *testRun) runTUI(deps tui.Deps) error {
 	r.tuiRuns = append(r.tuiRuns, deps)
+	return nil
+}
+
+// runMCP records which folder the server would have served.
+func (r *testRun) runMCP(_ context.Context, dir string) error {
+	r.mcpDirs = append(r.mcpDirs, dir)
 	return nil
 }
 

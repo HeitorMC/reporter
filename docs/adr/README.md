@@ -62,3 +62,5 @@ Regenerate this table from the files rather than editing it by hand:
 | 2026-12-11 | [Write data files through one store, proposing before applying](./202612111628-write-data-files-through-one-store-proposing-before-applying.md) | Accepted |
 | 2026-12-11 | [Read typed text with a grammar first, a model only as fallback](./202612111709-read-typed-text-with-a-grammar-first-a-model-only-as-fallback.md) | Accepted |
 | 2026-12-11 | [Open a TUI when report runs alone in a terminal](./202612111916-open-a-tui-when-report-runs-alone-in-a-terminal.md) | Accepted |
+| 2026-12-29 | [Serve the client folder to agents over MCP, writes proposed then confirmed](./202612290934-serve-the-client-folder-to-agents-over-mcp-writes-proposed-then-confirmed.md) | Accepted |
+| 2026-12-29 | [Keep the agent routine inside the MCP server, not a vendor plugin](./202612291338-keep-the-agent-routine-inside-the-mcp-server-not-a-vendor-plugin.md) | Accepted |
